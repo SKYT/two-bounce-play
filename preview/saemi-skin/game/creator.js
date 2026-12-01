@@ -1,13 +1,13 @@
 // Creator screen: make "my player" from a shared form's parts. Every change is composed live on its own stage
 // with the game's own code. Saving stores the recipe on the device; the page reloads with the new player chosen.
-import {fittingSprite} from './compose.js?v=ce46ec5';
-import {createPreview} from './preview.js?v=ce46ec5';
+import {fittingSprite} from './compose.js?v=e9858dc';
+import {createPreview} from './preview.js?v=e9858dc';
 import {formsOf, choicesOf, defaultRecipe, randomRecipe, validRecipe, recipeData, nextCustomId, MAX_CUSTOM, bodyLabel,
-  switchForm} from './custom.js?v=ce46ec5';
-import {resolveFormPlayer, outfitArt} from './players.js?v=ce46ec5';
-import {rosterBars} from './stats.js?v=ce46ec5';
-import {showStats} from './home.js?v=ce46ec5';
-import {stored} from './storage.js?v=ce46ec5';
+  switchForm} from './custom.js?v=e9858dc';
+import {resolveFormPlayer, outfitArt} from './players.js?v=e9858dc';
+import {rosterBars} from './stats.js?v=e9858dc';
+import {showStats} from './home.js?v=e9858dc';
+import {stored} from './storage.js?v=e9858dc';
 
 const GROUPS = [['skinTone', 'skinTones', '피부색'], ['head', 'heads', '머리'], ['top', 'tops', '상의'], ['topColor', 'colors', '상의 색'], ['bottom', 'bottoms', '하의'],
   ['bottomColor', 'colors', '하의 색'], ['hand', 'hands', '슛 손'], ['rhythm', 'rhythms', '슛 리듬'], ['height', 'heights', '키']];

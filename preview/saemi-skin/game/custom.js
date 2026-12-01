@@ -3,8 +3,8 @@
 // Every choice comes from the form (heads, tops, bottoms) and from the roster (shot rhythm of players on that
 // form), so a new part or player drawn by GPT shows up here with no extra data.
 
-import {SKIN_TONES} from './skin.js?v=ce46ec5';
-import {COLORS} from './recolor.js?v=ce46ec5';
+import {SKIN_TONES} from './skin.js?v=e9858dc';
+import {COLORS} from './recolor.js?v=e9858dc';
 
 export const MAX_CUSTOM = 5;
 export const HEIGHTS = [{id: 's', name: '작게', heightM: 1.62}, {id: 'm', name: '보통', heightM: 1.70},

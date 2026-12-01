@@ -1,15 +1,15 @@
-import {enableMannequinReview} from './mannequin.js?v=ce46ec5';
-import {scene as baseScene, rules} from './defaults.js?v=ce46ec5';
-import {loadRoster, loadPortraits, addCustomPlayers} from './players.js?v=ce46ec5';
-import {formsOf, defaultRecipe, validRecipe, recipeData, decodeRecipe, encodeRecipe, migrateRecipe, MAX_CUSTOM} from './custom.js?v=ce46ec5';
-import {setupCreator} from './creator.js?v=ce46ec5';
-import {setupHome} from './home.js?v=ce46ec5';
-import {stored, loadStorage} from './storage.js?v=ce46ec5';
-import {createPreview} from './preview.js?v=ce46ec5';
-import {createRenderer} from './render.js?v=ce46ec5';
-import {newMatch, charge, cancelCharge, release, advance} from './match.js?v=ce46ec5';
-import {enableAudio, tone, swish, setMuted, isMuted, pauseAudio, resumeAudio} from './audio.js?v=ce46ec5';
-import {nativeStore, userKey, watchSafeArea, leaderboardReady, submitScore, openLeaderboard, log} from './toss.js?v=ce46ec5';
+import {enableMannequinReview} from './mannequin.js?v=e9858dc';
+import {scene as baseScene, rules} from './defaults.js?v=e9858dc';
+import {loadRoster, loadPortraits, addCustomPlayers} from './players.js?v=e9858dc';
+import {formsOf, defaultRecipe, validRecipe, recipeData, decodeRecipe, encodeRecipe, migrateRecipe, MAX_CUSTOM} from './custom.js?v=e9858dc';
+import {setupCreator} from './creator.js?v=e9858dc';
+import {setupHome} from './home.js?v=e9858dc';
+import {stored, loadStorage} from './storage.js?v=e9858dc';
+import {createPreview} from './preview.js?v=e9858dc';
+import {createRenderer} from './render.js?v=e9858dc';
+import {newMatch, charge, cancelCharge, release, advance} from './match.js?v=e9858dc';
+import {enableAudio, tone, swish, setMuted, isMuted, pauseAudio, resumeAudio} from './audio.js?v=e9858dc';
+import {nativeStore, userKey, watchSafeArea, leaderboardReady, submitScore, openLeaderboard, log} from './toss.js?v=e9858dc';
 
 const el = id => document.getElementById(id);
 const home = el('home'), court = el('court'), canvas = el('view'), button = el('shoot');

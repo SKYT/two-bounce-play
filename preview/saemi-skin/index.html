@@ -31,7 +31,7 @@
     #creator {display:grid;gap:12px;padding:16px 0}
     #skinCustomize {background:#234942;color:#fff4d3;min-height:44px}
     #skinFitting {display:flex;align-items:center;gap:16px;margin:0;background:#193c3b;padding:8px 16px;border-radius:12px}
-    #skinFitting canvas {width:35px;height:82px;margin:0;image-rendering:pixelated;background:transparent}
+    #skinFitting canvas {width:88px;height:208px;aspect-ratio:auto;border-radius:0;margin:0;image-rendering:pixelated;background:transparent}
     #skinFitting[hidden],#skinCustomize[hidden] {display:none}
     #creator h2 {margin:0;font-size:22px}
     #creatorFields {display:grid;gap:10px}
@@ -96,7 +96,7 @@
         <canvas id="creatorPreview" width="240" height="176" aria-hidden="true"></canvas>
         <figcaption><strong id="creatorName"></strong><div id="creatorStats"></div></figcaption>
       </figure>
-      <figure id="skinFitting" hidden><canvas id="skinFittingCanvas" width="35" height="82" aria-label="선택한 피부색의 쌔미 피팅 바디"></canvas><figcaption>대기 원화 · 바디</figcaption></figure>
+      <figure id="skinFitting" hidden><canvas id="skinFittingCanvas" width="88" height="208" aria-label="선택한 피부색의 쌔미 전신 대기 원화"></canvas><figcaption>쌔미 기준 얼굴 · 대기 원화</figcaption></figure>
       <label>이름 (8자까지)<input id="creatorNameInput" maxlength="8" autocomplete="off"></label>
       <div id="creatorFields"></div>
       <p id="creatorNote" aria-live="polite"></p>
@@ -111,6 +111,6 @@
       <footer><button id="leave">게임 종료 후 홈으로</button></footer>
     </section>
   </main>
-  <script type="module" src="./game/main.js?v=ce46ec5"></script>
+  <script type="module" src="./game/main.js?v=e9858dc"></script>
 </body>
 </html>

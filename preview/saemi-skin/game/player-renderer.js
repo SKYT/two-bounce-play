@@ -1,4 +1,4 @@
-import {drawMannequin, showingMannequin} from './mannequin.js?v=ce46ec5';
+import {drawMannequin, showingMannequin} from './mannequin.js?v=e9858dc';
 
 async function decodeAtlas(url) {
   const image = new Image();

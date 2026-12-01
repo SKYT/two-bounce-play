@@ -1,6 +1,6 @@
-import {ball} from './art/ball.js?v=ce46ec5';
-import {court} from './art/court.js?v=ce46ec5';
-import {hoop} from './art/hoop.js?v=ce46ec5';
+import {ball} from './art/ball.js?v=e9858dc';
+import {court} from './art/court.js?v=e9858dc';
+import {hoop} from './art/hoop.js?v=e9858dc';
 
 // scene.player is filled in by the home screen (game/players.js).
 export const scene = {player: null, ball, court, hoop,
