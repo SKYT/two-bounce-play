@@ -1,15 +1,15 @@
-import {enableMannequinReview} from './mannequin.js?v=e32ed8e';
-import {scene as baseScene, rules} from './defaults.js?v=e32ed8e';
-import {loadRoster, loadPortraits, addCustomPlayers, addMannequinTrials} from './players.js?v=e32ed8e';
-import {formsOf, defaultRecipe, validRecipe, recipeData, decodeRecipe, encodeRecipe, migrateRecipe, MAX_CUSTOM} from './custom.js?v=e32ed8e';
-import {setupCreator} from './creator.js?v=e32ed8e';
-import {setupHome} from './home.js?v=e32ed8e';
-import {stored, loadStorage} from './storage.js?v=e32ed8e';
-import {createPreview} from './preview.js?v=e32ed8e';
-import {createRenderer} from './render.js?v=e32ed8e';
-import {newMatch, charge, cancelCharge, release, advance} from './match.js?v=e32ed8e';
-import {enableAudio, tone, swish, setMuted, isMuted, pauseAudio, resumeAudio} from './audio.js?v=e32ed8e';
-import {nativeStore, userKey, watchSafeArea, leaderboardReady, submitScore, openLeaderboard, log} from './toss.js?v=e32ed8e';
+import {enableMannequinReview} from './mannequin.js?v=0a9743a';
+import {scene as baseScene, rules} from './defaults.js?v=0a9743a';
+import {loadRoster, loadPortraits, addCustomPlayers, addMannequinTrials} from './players.js?v=0a9743a';
+import {formsOf, defaultRecipe, validRecipe, recipeData, decodeRecipe, encodeRecipe, migrateRecipe, MAX_CUSTOM} from './custom.js?v=0a9743a';
+import {setupCreator} from './creator.js?v=0a9743a';
+import {setupHome} from './home.js?v=0a9743a';
+import {stored, loadStorage} from './storage.js?v=0a9743a';
+import {createPreview} from './preview.js?v=0a9743a';
+import {createRenderer} from './render.js?v=0a9743a';
+import {newMatch, charge, cancelCharge, release, advance} from './match.js?v=0a9743a';
+import {enableAudio, tone, swish, setMuted, isMuted, pauseAudio, resumeAudio} from './audio.js?v=0a9743a';
+import {nativeStore, userKey, watchSafeArea, leaderboardReady, submitScore, openLeaderboard, log} from './toss.js?v=0a9743a';
 
 const el = id => document.getElementById(id);
 const home = el('home'), court = el('court'), canvas = el('view'), button = el('shoot');

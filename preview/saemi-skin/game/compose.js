@@ -5,10 +5,10 @@
 // The pure functions work on {width, height, data} RGBA images so Node tests can compare them with
 // scripts/compose-mannequin.py pixel for pixel. Only composeOutfit() touches the DOM.
 
-import {wearAccessories, loadPlacement, SLOTS} from './accessories.js?v=e32ed8e';
-import {asset} from './version.js?v=e32ed8e';
-import {tintSkin} from './skin.js?v=e32ed8e';
-import {recolor} from './recolor.js?v=e32ed8e';
+import {wearAccessories, loadPlacement, SLOTS} from './accessories.js?v=0a9743a';
+import {asset} from './version.js?v=0a9743a';
+import {tintSkin} from './skin.js?v=0a9743a';
+import {recolor} from './recolor.js?v=0a9743a';
 
 // Patch alpha: 0 keeps the pixel underneath, 128 clears it, 255 replaces it.
 export function applyPatch(base, part) {

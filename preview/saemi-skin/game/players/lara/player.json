@@ -9,6 +9,7 @@
     "top": ["cherry","mint"],
     "bottom": ["pleats","graphite"]
   },
+  "mannequinTrial": true,
   "useShotRig": true,
   "poses": {
     "flight": [[0,3],[75,10],[155,4],[215,5],[300,6],[375,11],[415,7],[550,1],[650,0]]
