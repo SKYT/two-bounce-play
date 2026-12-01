@@ -1,10 +1,10 @@
-import {fitCanvas} from './canvas-resolution.js?v=a37f261';
+import {fitCanvas} from './canvas-resolution.js?v=1124548';
 // Character-select stage: the chosen player, large, idling with the ball and showing their jump shot every few
 // seconds. Switching players plays a short walk-in. It reuses the game's own sprite code, so a new player or
 // outfit appears here with no extra data. Reduced motion shows a still ready pose.
-import {loadPlayer} from './player-renderer.js?v=a37f261';
-import {ball as ballSpec, createBallSprite} from './art/ball.js?v=a37f261';
-import {accentOf} from './stats.js?v=a37f261';
+import {loadPlayer} from './player-renderer.js?v=1124548';
+import {ball as ballSpec, createBallSprite} from './art/ball.js?v=1124548';
+import {accentOf} from './stats.js?v=1124548';
 
 // Room above the head for the highest jumper (35 dots) plus the released ball.
 const W = 240, H = 176, FLOOR = 158, CENTER = 140;

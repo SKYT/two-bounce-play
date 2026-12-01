@@ -1,10 +1,10 @@
 // Home screen: player cards, outfit buttons and the remembered choice. It knows nothing about the match.
-import {initialPlayer, costumesOf, initialCostume, outfitArt, prefetchWardrobe} from './players.js?v=a37f261';
+import {initialPlayer, costumesOf, initialCostume, outfitArt, prefetchWardrobe} from './players.js?v=1124548';
 
-import {SKIN_TONES} from './skin.js?v=a37f261';
-import {setupFitReview} from './fit-review.js?v=a37f261';
-import {stored} from './storage.js?v=a37f261';
-import {rosterBars} from './stats.js?v=a37f261';
+import {SKIN_TONES} from './skin.js?v=1124548';
+import {setupFitReview} from './fit-review.js?v=1124548';
+import {stored} from './storage.js?v=1124548';
+import {rosterBars} from './stats.js?v=1124548';
 
 // Jump height and release speed under the stage name, as bars scaled to the roster plus the real numbers.
 export function showStats(box, stats) {

@@ -1,7 +1,7 @@
 // Players are data: game/players/index.json lists them, game/players/<id>/player.json describes each one.
 // Adding a player or an outfit never needs a code change.
-import {asset} from './version.js?v=a37f261';
-import {composeOutfit, prefetchParts} from './compose.js?v=a37f261';
+import {asset} from './version.js?v=1124548';
+import {composeOutfit, prefetchParts} from './compose.js?v=1124548';
 
 const home = new URL('./players/', import.meta.url);
 const forms = new URL('./forms/', import.meta.url);

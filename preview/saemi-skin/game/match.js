@@ -1,4 +1,4 @@
-import {rules} from './defaults.js?v=a37f261';
+import {rules} from './defaults.js?v=1124548';
 
 const freeThrow = {x:200,y:330};
 const basket = {x:200,y:105};

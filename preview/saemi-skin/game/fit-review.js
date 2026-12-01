@@ -63,6 +63,7 @@ export function setupFitReview(root) {
   return {
     hide() { active = null; root.hidden = true; },
     show(spec, costume, bare, dressed, choose, tone) {
+      root.setAttribute('aria-label',spec.name+' 의상 피팅');
       const presets = spec.composed.skin.court.presets;
       const list = [['gray','바디 원형'], ...presets.map(([t,b],i) => [
         t+'-'+b, (i+1)+' · '+spec.wardrobe.top[t]+' + '+spec.wardrobe.bottom[b]])];
