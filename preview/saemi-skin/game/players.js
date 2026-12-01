@@ -1,7 +1,7 @@
 // Players are data: game/players/index.json lists them, game/players/<id>/player.json describes each one.
 // Adding a player or an outfit never needs a code change.
-import {asset} from './version.js?v=46f2097';
-import {composeOutfit, prefetchParts} from './compose.js?v=46f2097';
+import {asset} from './version.js?v=06de380';
+import {composeOutfit, prefetchParts} from './compose.js?v=06de380';
 
 const home = new URL('./players/', import.meta.url);
 const forms = new URL('./forms/', import.meta.url);
@@ -91,7 +91,25 @@ export async function outfitArt(spec, costumeId) {
 }
 
 export function prefetchWardrobe(spec) {
-  if (spec.composed) prefetchParts(spec.composed, spec.costumes, spec.handPose);
+  if (spec.composed && !spec.courtWardrobe) prefetchParts(spec.composed, spec.costumes, spec.handPose);
+}
+
+// Artwork registered to the court master has its own hand positions and part catalogue.
+function courtWardrobe(base, fitting) {
+  const court = base.composed.skin.court;
+  const names = slot => Object.fromEntries(Object.entries(court.wardrobe[slot]).map(([id, part]) => [id, part.name]));
+  const optional = fitting ? {none: '미착용'} : {};
+  const wardrobe = {top: {...optional, ...names('top')}, bottom: {...optional, ...names('bottom')}};
+  const costumes = [];
+  for (const [top, upper] of Object.entries(wardrobe.top)) {
+    for (const [bottom, lower] of Object.entries(wardrobe.bottom)) {
+      const bare = top === 'none' && bottom === 'none';
+      costumes.push({id: bare ? 'gray' : top + '-' + bottom, top, bottom,
+        name: bare ? '회색 바디' : [top !== 'none' && upper, bottom !== 'none' && lower].filter(Boolean).join(' · '),
+        head: base.head, courtKit: true, mannequin: fitting, colors: {skin: fitting ? 'gray' : 'peach'}});
+    }
+  }
+  return {...base, courtWardrobe: true, hands: court.hands, handPose: null, shotRig: null, wardrobe, costumes};
 }
 
 // Trial entries use the original painted poses, their ball centers and matching fingertip mask.
@@ -99,6 +117,11 @@ export function addMannequinTrials(roster) {
   for (const base of [...roster.values()]) {
     if (!base.mannequinTrial || !base.composed?.skin || base.custom) continue;
     const form = base.composed, id = base.id + '-mannequin';
+    if (form.skin.court?.wardrobe) {
+      roster.set(base.id, courtWardrobe(base, false));
+      roster.set(id, {...courtWardrobe(base, true), id, name: base.name + ' 마네킹', mannequinTrial: false, mannequin: true});
+      continue;
+    }
     const costume = {id: 'gray', name: '회색 마네킹', mannequin: true, head: base.head, colors: {skin: 'gray'}};
     roster.set(id, {...base, id, name: base.name + ' 마네킹', mannequinTrial: false, mannequin: true,
       hands: form.skin.court?.hands ?? form.rig.hands, shotRig: null, handPose: null, wardrobe: null, costumes: [costume]});

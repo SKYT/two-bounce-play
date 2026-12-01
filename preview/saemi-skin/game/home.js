@@ -1,8 +1,9 @@
 // Home screen: player cards, outfit buttons and the remembered choice. It knows nothing about the match.
-import {initialPlayer, costumesOf, initialCostume, outfitArt, prefetchWardrobe} from './players.js?v=46f2097';
+import {initialPlayer, costumesOf, initialCostume, outfitArt, prefetchWardrobe} from './players.js?v=06de380';
 
-import {stored} from './storage.js?v=46f2097';
-import {rosterBars} from './stats.js?v=46f2097';
+import {setupFitReview} from './fit-review.js?v=06de380';
+import {stored} from './storage.js?v=06de380';
+import {rosterBars} from './stats.js?v=06de380';
 
 // Jump height and release speed under the stage name, as bars scaled to the roster plus the real numbers.
 export function showStats(box, stats) {
@@ -52,11 +53,13 @@ function portraitFromAtlas(spec, url) {
 // remember() stores the choice once the player has loaded.
 export function setupHome({roster, portraits, preview, stageName, stageOutfit, stageStats, cardsBox, costumesBox, costumeName, query, onChoose}) {
   const bars = rosterBars([...roster.values()]);
+  const reviewRoot = document.getElementById('fitReview');
+  const review = reviewRoot && setupFitReview(reviewRoot);
   let selected = null;   // the chosen player; a hovered card previews another one until the pointer leaves
   const portrait = (id, costumeId) => {
     const spec = roster.get(id), costume = costumeId ?? costumesOf(spec)[0].id;
     return portraitFromSheet(portraits, costume === 'base' ? id : id + '/' + costume) ||
-      portraitFromSheet(portraits, id) ||
+      (!spec.courtWardrobe && portraitFromSheet(portraits, id)) ||
       portraitFromAtlas(spec, outfitArt(spec, costume).then(art => art.url));
   };
   const cards = new Map();
@@ -135,12 +138,19 @@ export function setupHome({roster, portraits, preview, stageName, stageOutfit, s
     // An explicit click picks from storage; the first load may follow ?costume=.
     const costume = initialCostume(base, costumeId ?? (remember ? null : query.get('costume')), stored.costume(id));
     for (const [key, card] of cards) card.setAttribute('aria-pressed', String(key === id));
+    review?.hide();
     showCostumes(id, costume);
     const retry = () => choose(id, remember, costume);
     let art;
     try { art = await outfitArt(base, costume); } catch { art = null; }
     if (turn !== latest) return; // a newer choice was made while this outfit was being built
     if (!art) return onChoose(null, retry);
+    if (review && base.mannequin && base.courtWardrobe) {
+      const bare = costume === 'gray' ? art : await outfitArt(base, 'gray');
+      if (turn !== latest) return;
+      review.show(base, costume, bare.atlasImage, art.atlasImage, value => choose(id, true, value));
+      if (!remember && location.hash === '#fitReview') reviewRoot.scrollIntoView({block: 'start'});
+    }
     if (preview) {
       const outfit = costumesOf(base).find(c => c.id === costume);
       stageName.textContent = base.name;

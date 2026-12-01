@@ -33,6 +33,14 @@
     #skinFitting {display:flex;align-items:center;gap:16px;margin:0;background:#193c3b;padding:8px 16px;border-radius:12px}
     #skinFitting canvas {width:auto;height:208px;aspect-ratio:auto;border-radius:0;margin:0;image-rendering:pixelated;background:transparent}
     #skinFitting[hidden],#skinCustomize[hidden] {display:none}
+    #fitReview {display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#193c3b;padding:12px;border-radius:12px}
+    #fitReview[hidden] {display:none}
+    #fitReview label {display:grid;grid-column:1/-1;gap:4px;font-size:14px}
+    #fitReview select {font:inherit;color:#fff4d3;background:#284a42;border:1px solid #52706e;border-radius:6px;min-height:40px;padding:4px}
+    #fitReview canvas {grid-column:1/-1;width:100%;height:auto;aspect-ratio:400/246;margin:0;background:#395757;image-rendering:pixelated}
+    #fitReview div {display:flex;grid-column:1/-1;gap:6px}
+    #fitReview div>* {flex:1;text-align:center}
+    #fitReview button[aria-pressed="true"] {background:#ffc158;color:#142d2e}
     #creator h2 {margin:0;font-size:22px}
     #creatorFields {display:grid;gap:10px}
     #creatorFields fieldset {border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}
@@ -86,6 +94,7 @@
       <p id="customNote" aria-live="polite"></p>
       <div id="costumes" role="group" aria-label="의상 선택" hidden></div>
       <p id="costumeName" aria-live="polite"></p>
+      <section id="fitReview" aria-label="라라 의상 피팅" hidden></section>
       <strong id="homeRecord"></strong>
       <button id="leaderboard" type="button" hidden>랭킹 보기</button>
       <button id="play" class="primary" disabled>선수 불러오는 중</button>
@@ -111,6 +120,6 @@
       <footer><button id="leave">게임 종료 후 홈으로</button></footer>
     </section>
   </main>
-  <script type="module" src="./game/main.js?v=46f2097"></script>
+  <script type="module" src="./game/main.js?v=06de380"></script>
 </body>
 </html>

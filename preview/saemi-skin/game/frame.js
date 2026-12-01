@@ -1,7 +1,7 @@
 // Where everything is on one frame, as plain data: camera, player pose, ball, shadows, effects.
 // render.js only draws what this returns, so the rules of motion can be tested in Node and a different
 // renderer (PixiJS, a replay exporter) can reuse them unchanged.
-import {makeProjection} from './projection.js?v=46f2097';
+import {makeProjection} from './projection.js?v=06de380';
 
 export const COURT_SIZE = {width: 400, height: 500};
 const mix = (a,b,t) => a + (b-a)*t;
@@ -161,7 +161,7 @@ export function layoutFrame({game, now, scene, rules, actor, reduced = false, si
     for (let k = count; k >= 1; k--) {
       const stamp = Math.max(0, elapsed-k*stepMs);
       // Once the ball leaves, a fading gather hand would appear to keep holding it.
-      if ((player.shotRig || player.mannequin) && elapsed >= detach && stamp < detach) continue;
+      if ((player.shotRig || player.mannequin || player.courtWardrobe) && elapsed >= detach && stamp < detach) continue;
       ghosts.push({pose:actor.pose('flight',stamp), alpha:alpha*(1-(k-1)/count)});
     }
   }

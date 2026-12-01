@@ -8,6 +8,75 @@
     "court": {
       "sheet": "court-poses.webp",
       "grip": "court-grip.png",
+      "skinMask": "sportswear/skin.png",
+      "wardrobe": {
+        "top": {
+          "sports-bra": {
+            "name": "스포츠 브라",
+            "sheet": "sportswear/sports-bra.webp"
+          },
+          "tank": {
+            "name": "나시",
+            "sheet": "sportswear/tank.webp"
+          },
+          "compression-top": {
+            "name": "레깅스 상의",
+            "sheet": "sportswear/compression-top.webp"
+          },
+          "crop": {
+            "name": "7부 크롭티",
+            "sheet": "sportswear/crop.webp"
+          }
+        },
+        "bottom": {
+          "sports-briefs": {
+            "name": "스포츠팬티",
+            "sheet": "sportswear/sports-briefs.webp"
+          },
+          "dolphin": {
+            "name": "돌핀팬츠",
+            "sheet": "sportswear/dolphin.webp"
+          },
+          "leggings": {
+            "name": "레깅스 하의",
+            "sheet": "sportswear/leggings.webp"
+          },
+          "skirt": {
+            "name": "테니스스커트",
+            "sheet": "sportswear/skirt.webp"
+          },
+          "track-pants": {
+            "name": "트랙팬츠",
+            "sheet": "sportswear/track-pants.webp"
+          }
+        }
+      },
+      "presets": [
+        [
+          "sports-bra",
+          "sports-briefs"
+        ],
+        [
+          "tank",
+          "dolphin"
+        ],
+        [
+          "compression-top",
+          "leggings"
+        ],
+        [
+          "crop",
+          "skirt"
+        ],
+        [
+          "crop",
+          "track-pants"
+        ],
+        [
+          "compression-top",
+          "track-pants"
+        ]
+      ],
       "hands": [
         [
           79,

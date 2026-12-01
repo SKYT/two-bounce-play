@@ -5,10 +5,10 @@
 // The pure functions work on {width, height, data} RGBA images so Node tests can compare them with
 // scripts/compose-mannequin.py pixel for pixel. Only composeOutfit() touches the DOM.
 
-import {wearAccessories, loadPlacement, SLOTS} from './accessories.js?v=46f2097';
-import {asset} from './version.js?v=46f2097';
-import {tintSkin} from './skin.js?v=46f2097';
-import {recolor} from './recolor.js?v=46f2097';
+import {wearAccessories, loadPlacement, SLOTS} from './accessories.js?v=06de380';
+import {asset} from './version.js?v=06de380';
+import {tintSkin} from './skin.js?v=06de380';
+import {recolor} from './recolor.js?v=06de380';
 
 // Patch alpha: 0 keeps the pixel underneath, 128 clears it, 255 replaces it.
 export function applyPatch(base, part) {
@@ -299,11 +299,19 @@ export async function composeOutfit(form, outfit, pose) {
   const key = form.base.href + '|' + (outfit.mannequin ? 'mannequin' : 'wardrobe') + '|' + outfit.top + '|' + outfit.bottom + '|' + (outfit.head ?? '') + '|' +
     (outfit.colors?.skin ?? '') + '|' + (outfit.colors?.top ?? '') + '|' + (outfit.colors?.bottom ?? '') + '|' + SLOTS.map(slot => outfit.equipment?.[slot] || '').join(',') + '|' + (pose?.sheet.href ?? '') + '|' + (pose?.grip.href ?? '');
   return cached(outfitCache, key, () => (async () => {
-      const court = outfit.mannequin && form.skin?.court;
+      const court = (outfit.mannequin || outfit.courtKit) && form.skin?.court;
       let built;
       if (court) {
-        const [sheet, fingers] = await Promise.all([court.sheet, court.grip].map(path => decodeOnce(asset(path, form.base))));
-        built = {sheet, grip: maskSheet(sheet, fingers, 1), motion: null, cellSize: sheet.width / form.rig.columns};
+        const load = path => path ? decodeOnce(asset(path, form.base)) : null;
+        const tone = outfit.colors?.skin;
+        const [body, fingers, mask, bottom, top] = await Promise.all([
+          load(court.sheet), load(court.grip), tone !== 'gray' && court.skinMask ? load(court.skinMask) : null,
+          load(court.wardrobe?.bottom[outfit.bottom]?.sheet), load(court.wardrobe?.top[outfit.top]?.sheet)]);
+        const skin = mask ? tintSkin(body, mask, tone) : body;
+        let sheet = skin;
+        if (bottom) sheet = applyPatch(sheet, bottom);
+        if (top) sheet = applyPatch(sheet, top);
+        built = {sheet, grip: maskSheet(skin, fingers, 1), motion: null, cellSize: sheet.width / form.rig.columns};
       } else {
         built = buildOutfit(await partsFor(form, outfit, pose), outfit);
       }
