@@ -1,15 +1,15 @@
-import {enableMannequinReview} from './mannequin.js?v=d75c1d4';
-import {scene as baseScene, rules} from './defaults.js?v=d75c1d4';
-import {loadRoster, loadPortraits, addCustomPlayers} from './players.js?v=d75c1d4';
-import {formsOf, defaultRecipe, validRecipe, recipeData, decodeRecipe, encodeRecipe, migrateRecipe, MAX_CUSTOM} from './custom.js?v=d75c1d4';
-import {setupCreator} from './creator.js?v=d75c1d4';
-import {setupHome} from './home.js?v=d75c1d4';
-import {stored, loadStorage} from './storage.js?v=d75c1d4';
-import {createPreview} from './preview.js?v=d75c1d4';
-import {createRenderer} from './render.js?v=d75c1d4';
-import {newMatch, charge, cancelCharge, release, advance} from './match.js?v=d75c1d4';
-import {enableAudio, tone, swish, setMuted, isMuted, pauseAudio, resumeAudio} from './audio.js?v=d75c1d4';
-import {nativeStore, userKey, watchSafeArea, leaderboardReady, submitScore, openLeaderboard, log} from './toss.js?v=d75c1d4';
+import {enableMannequinReview} from './mannequin.js?v=e32ed8e';
+import {scene as baseScene, rules} from './defaults.js?v=e32ed8e';
+import {loadRoster, loadPortraits, addCustomPlayers, addMannequinTrials} from './players.js?v=e32ed8e';
+import {formsOf, defaultRecipe, validRecipe, recipeData, decodeRecipe, encodeRecipe, migrateRecipe, MAX_CUSTOM} from './custom.js?v=e32ed8e';
+import {setupCreator} from './creator.js?v=e32ed8e';
+import {setupHome} from './home.js?v=e32ed8e';
+import {stored, loadStorage} from './storage.js?v=e32ed8e';
+import {createPreview} from './preview.js?v=e32ed8e';
+import {createRenderer} from './render.js?v=e32ed8e';
+import {newMatch, charge, cancelCharge, release, advance} from './match.js?v=e32ed8e';
+import {enableAudio, tone, swish, setMuted, isMuted, pauseAudio, resumeAudio} from './audio.js?v=e32ed8e';
+import {nativeStore, userKey, watchSafeArea, leaderboardReady, submitScore, openLeaderboard, log} from './toss.js?v=e32ed8e';
 
 const el = id => document.getElementById(id);
 const home = el('home'), court = el('court'), canvas = el('view'), button = el('shoot');
@@ -233,7 +233,7 @@ function setupCustom(roster) {
     el('customTools').hidden = !recipe;
     el('customNote').textContent = '';
     const base = roster.get(id), skinButton = el('skinCustomize');
-    skinButton.hidden = !base?.composed?.accessoryMask || !!recipe;
+    skinButton.hidden = !base?.composed?.accessoryMask || base.mannequin || !!recipe;
     skinButton.onclick = () => {
       const entry = forms.get(base.composed.id);
       openCreator({...defaultRecipe(entry, base.name), head: base.head, top: outfit?.top || base.costumes[0].top,
@@ -262,6 +262,7 @@ function setupCustom(roster) {
 
 Promise.all([loadRoster(), loadPortraits(), platform]).then(([roster, portraits]) => {
   const tools = setupCustom(roster);
+  addMannequinTrials(roster);
   setupHome({roster, portraits, preview, stageName:el('stageName'), stageOutfit:el('stageOutfit'), stageStats:el('stageStats'), cardsBox:el('roster'), costumesBox:el('costumes'),
     costumeName:el('costumeName'), query, onChoose:(player, retryChoice, outfit) => { tools(player?.id, outfit); return selectPlayer(player, retryChoice); }});
 }).catch(() => {

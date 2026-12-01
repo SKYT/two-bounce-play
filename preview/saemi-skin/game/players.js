@@ -1,7 +1,7 @@
 // Players are data: game/players/index.json lists them, game/players/<id>/player.json describes each one.
 // Adding a player or an outfit never needs a code change.
-import {asset} from './version.js?v=d75c1d4';
-import {composeOutfit, prefetchParts} from './compose.js?v=d75c1d4';
+import {asset} from './version.js?v=e32ed8e';
+import {composeOutfit, prefetchParts} from './compose.js?v=e32ed8e';
 
 const home = new URL('./players/', import.meta.url);
 const forms = new URL('./forms/', import.meta.url);
@@ -92,6 +92,17 @@ export async function outfitArt(spec, costumeId) {
 
 export function prefetchWardrobe(spec) {
   if (spec.composed) prefetchParts(spec.composed, spec.costumes, spec.handPose);
+}
+
+// Trial entries use the original painted poses, their ball centers and matching fingertip mask.
+export function addMannequinTrials(roster) {
+  for (const base of [...roster.values()]) {
+    if (!base.mannequinTrial || !base.composed?.skin || base.custom) continue;
+    const form = base.composed, id = base.id + '-mannequin';
+    const costume = {id: 'gray', name: '회색 마네킹', mannequin: true, head: base.head, colors: {skin: 'gray'}};
+    roster.set(id, {...base, id, name: base.name + ' 마네킹', mannequinTrial: false, mannequin: true,
+      hands: form.rig.hands, shotRig: null, handPose: null, wardrobe: null, costumes: [costume]});
+  }
 }
 
 // Add "my players" (creator recipes already turned into player data) after the original players.

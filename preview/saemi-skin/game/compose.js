@@ -5,10 +5,10 @@
 // The pure functions work on {width, height, data} RGBA images so Node tests can compare them with
 // scripts/compose-mannequin.py pixel for pixel. Only composeOutfit() touches the DOM.
 
-import {wearAccessories, loadPlacement, SLOTS} from './accessories.js?v=d75c1d4';
-import {asset} from './version.js?v=d75c1d4';
-import {tintSkin} from './skin.js?v=d75c1d4';
-import {recolor} from './recolor.js?v=d75c1d4';
+import {wearAccessories, loadPlacement, SLOTS} from './accessories.js?v=e32ed8e';
+import {asset} from './version.js?v=e32ed8e';
+import {tintSkin} from './skin.js?v=e32ed8e';
+import {recolor} from './recolor.js?v=e32ed8e';
 
 // Patch alpha: 0 keeps the pixel underneath, 128 clears it, 255 replaces it.
 export function applyPatch(base, part) {
@@ -175,6 +175,15 @@ function applyHandPose(target, patch, columns, remap, motionFrames = null) {
 
 // form: parsed form.json with images already decoded. outfit: {top, bottom, head}.
 export function buildOutfit(form, outfit) {
+  if (outfit.mannequin) {
+    const {images, detailScale, rig} = form;
+    const body = tintSkin(images.body, images.skinMask, outfit.colors.skin);
+    const head = {image: tintSkin(images.heads[outfit.head], images.skinMask, outfit.colors.skin, 'head'),
+      mask: images.headMasks[outfit.head]};
+    const sheet = addHead(body, head, detailScale, undefined, undefined, undefined, images.front);
+    const grip = images.grip ? maskSheet(sheet, images.grip, sheet.width / images.grip.width) : null;
+    return {sheet, grip, motion: null, cellSize: rig.cellSize * detailScale};
+  }
   form = matchPartResolution(form, outfit);
   const {rig, images} = form;
   // colour variants (game/recolor.js) are made from the part itself: same pixels, another hue
@@ -246,7 +255,7 @@ async function partsFor(form, outfit, pose) {
   const bottomUrls = form.heads?.[head] && urls.bottomDetails?.[outfit.bottom] ? urls.bottomDetails : urls.bottoms;
   const gripUrl = pose?.grip ?? urls.grip;
   const [body, tops, bottoms, heads, headMasks, motionMasks, front, grip, handPose, skinMask, accessoryMask] = await Promise.all([
-    decodeOnce(urls.body), one(topUrls, outfit.top), one(bottomUrls, outfit.bottom),
+    decodeOnce(outfit.mannequin ? asset(form.body, form.base) : urls.body), one(topUrls, outfit.top), one(bottomUrls, outfit.bottom),
     one(urls.heads, head), one(urls.headMasks, head), one(urls.motionMasks, outfit.top),
     urls.front ? decodeOnce(urls.front) : null, gripUrl ? decodeOnce(gripUrl) : null,
     pose ? decodeOnce(pose.sheet) : null,
@@ -287,7 +296,7 @@ export function cached(cache, key, make, limit = OUTFITS_KEPT) {
 
 // Returns canvases ready for drawImage plus an object URL for CSS portraits; cached per outfit (see above).
 export async function composeOutfit(form, outfit, pose) {
-  const key = form.base.href + '|' + outfit.top + '|' + outfit.bottom + '|' + (outfit.head ?? '') + '|' +
+  const key = form.base.href + '|' + (outfit.mannequin ? 'mannequin' : 'wardrobe') + '|' + outfit.top + '|' + outfit.bottom + '|' + (outfit.head ?? '') + '|' +
     (outfit.colors?.skin ?? '') + '|' + (outfit.colors?.top ?? '') + '|' + (outfit.colors?.bottom ?? '') + '|' + SLOTS.map(slot => outfit.equipment?.[slot] || '').join(',') + '|' + (pose?.sheet.href ?? '') + '|' + (pose?.grip.href ?? '');
   return cached(outfitCache, key, () => (async () => {
       const built = buildOutfit(await partsFor(form, outfit, pose), outfit);

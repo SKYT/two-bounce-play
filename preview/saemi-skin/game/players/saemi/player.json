@@ -17,5 +17,6 @@
     "top": ["saemi-top","basic-top","cherry","mint","crimson"],
     "bottom": ["saemi-bottom","basic-bottom","pleats","graphite","leggings"]
   },
+  "mannequinTrial": true,
   "useShotRig": true
 }
