@@ -11,6 +11,7 @@ const KEYS = {
   best: 'two-bounce:best:.45',                 // best streak (".45": the band width when records started)
   player: 'two-bounce:player',                 // last chosen player id
   costume: id => 'two-bounce:costume:' + id,   // last outfit per player
+  courtTone: id => 'two-bounce:court-tone:' + id,
   customs: 'two-bounce:custom',                 // "my players" made in the creator: [{id, ...recipe}]
   sound: 'two-bounce:sound'                     // "off" when the player turned the sound off
 };
@@ -84,6 +85,8 @@ export const stored = {
   setPlayer: id => write(KEYS.player, id),
   costume: id => read(KEYS.costume(id)),
   setCostume: (id, costume) => write(KEYS.costume(id), costume),
+  courtTone: id => read(KEYS.courtTone(id)),
+  setCourtTone: (id, tone) => write(KEYS.courtTone(id), tone),
   customs: () => {
     try { const list = JSON.parse(read(KEYS.customs) || '[]'); return Array.isArray(list) ? list : []; } catch { return []; }
   },

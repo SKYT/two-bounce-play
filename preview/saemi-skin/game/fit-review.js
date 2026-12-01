@@ -26,15 +26,16 @@ export function setupFitReview(root) {
   pose.append(...CELLS.map((name,i) => option(String(i),name)));
   pose.value = '0';
   canvas.width = 400; canvas.height = 246;
-  canvas.setAttribute('aria-label','같은 자세의 회색 바디와 선택한 의상');
+  canvas.setAttribute('aria-label','같은 자세와 피부색의 바디 원형과 선택한 의상');
   const captions = document.createElement('div');
   captions.className = 'fitCaptions';
-  for (const name of ['회색 바디','선택한 의상']) {
+  for (const name of ['바디 원형','선택한 의상']) {
     const label = document.createElement('strong'); label.textContent = name; captions.append(label);
   }
   root.append(labeled('단계별 착용',stage), labeled('비교 자세',pose), captions, canvas, grades);
   let active = null;
-  const stateKey = () => 'two-bounce.fit.v1.' + active.spec.id + '.' + active.costume + '.' + pose.value;
+  const stateKey = () => 'two-bounce.fit.v1.' + active.spec.id + '.' + active.costume + '.' + pose.value +
+    (active.tone === 'gray' ? '' : '.' + active.tone);
   function refresh() {
     if (!active) return;
     const cell = Number(pose.value), spec = active.spec, size = spec.cellSize;
@@ -61,13 +62,13 @@ export function setupFitReview(root) {
   pose.onchange = refresh;
   return {
     hide() { active = null; root.hidden = true; },
-    show(spec, costume, bare, dressed, choose) {
+    show(spec, costume, bare, dressed, choose, tone) {
       const presets = spec.composed.skin.court.presets;
-      const list = [['gray','회색 바디'], ...presets.map(([t,b],i) => [
+      const list = [['gray','바디 원형'], ...presets.map(([t,b],i) => [
         t+'-'+b, (i+1)+' · '+spec.wardrobe.top[t]+' + '+spec.wardrobe.bottom[b]])];
       stage.replaceChildren(option('','자유 조합'),...list.map(([id,name]) => option(id,name)));
       stage.value = list.some(([id]) => id === costume) ? costume : '';
-      active = {spec,costume,bare,dressed,choose};
+      active = {spec,costume,bare,dressed,choose,tone};
       root.hidden = false;
       refresh();
     }

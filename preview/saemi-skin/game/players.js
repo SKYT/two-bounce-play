@@ -1,7 +1,7 @@
 // Players are data: game/players/index.json lists them, game/players/<id>/player.json describes each one.
 // Adding a player or an outfit never needs a code change.
-import {asset} from './version.js?v=06de380';
-import {composeOutfit, prefetchParts} from './compose.js?v=06de380';
+import {asset} from './version.js?v=a37f261';
+import {composeOutfit, prefetchParts} from './compose.js?v=a37f261';
 
 const home = new URL('./players/', import.meta.url);
 const forms = new URL('./forms/', import.meta.url);
@@ -81,10 +81,11 @@ export function resolveFormPlayer(id, data, form, playerDir = new URL(id + '/', 
 }
 
 // Pixels for one outfit: composed players are built in the browser, the rest point at their sheet files.
-export async function outfitArt(spec, costumeId) {
+export async function outfitArt(spec, costumeId, skinTone = undefined) {
   const costume = costumesOf(spec).find(c => c.id === costumeId) || costumesOf(spec)[0];
   if (spec.composed) {
-    const art = await composeOutfit(spec.composed, costume, spec.handPose);
+    const selected = spec.courtWardrobe && skinTone ? {...costume, colors: {...costume.colors, skin: skinTone}} : costume;
+    const art = await composeOutfit(spec.composed, selected, spec.handPose);
     return {url: art.url, atlasImage: art.sheet, motionImage: art.motion, gripImage: art.grip, atlas: null, motionAtlas: null};
   }
   return {url: costume.atlas.href, atlas: costume.atlas, motionAtlas: costume.motionAtlas ?? spec.motionAtlas ?? null};
@@ -105,7 +106,7 @@ function courtWardrobe(base, fitting) {
     for (const [bottom, lower] of Object.entries(wardrobe.bottom)) {
       const bare = top === 'none' && bottom === 'none';
       costumes.push({id: bare ? 'gray' : top + '-' + bottom, top, bottom,
-        name: bare ? '회색 바디' : [top !== 'none' && upper, bottom !== 'none' && lower].filter(Boolean).join(' · '),
+        name: bare ? '바디 원형' : [top !== 'none' && upper, bottom !== 'none' && lower].filter(Boolean).join(' · '),
         head: base.head, courtKit: true, mannequin: fitting, colors: {skin: fitting ? 'gray' : 'peach'}});
     }
   }

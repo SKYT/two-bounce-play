@@ -1,9 +1,10 @@
 // Home screen: player cards, outfit buttons and the remembered choice. It knows nothing about the match.
-import {initialPlayer, costumesOf, initialCostume, outfitArt, prefetchWardrobe} from './players.js?v=06de380';
+import {initialPlayer, costumesOf, initialCostume, outfitArt, prefetchWardrobe} from './players.js?v=a37f261';
 
-import {setupFitReview} from './fit-review.js?v=06de380';
-import {stored} from './storage.js?v=06de380';
-import {rosterBars} from './stats.js?v=06de380';
+import {SKIN_TONES} from './skin.js?v=a37f261';
+import {setupFitReview} from './fit-review.js?v=a37f261';
+import {stored} from './storage.js?v=a37f261';
+import {rosterBars} from './stats.js?v=a37f261';
 
 // Jump height and release speed under the stage name, as bars scaled to the roster plus the real numbers.
 export function showStats(box, stats) {
@@ -53,6 +54,36 @@ function portraitFromAtlas(spec, url) {
 // remember() stores the choice once the player has loaded.
 export function setupHome({roster, portraits, preview, stageName, stageOutfit, stageStats, cardsBox, costumesBox, costumeName, query, onChoose}) {
   const bars = rosterBars([...roster.values()]);
+  const toneBox = document.getElementById('courtTone');
+  const explicitTone = query.get('skin');
+  const tones = new Map();
+  if (SKIN_TONES.some(s => s.id === explicitTone)) tones.set(query.get('player'), explicitTone);
+  function toneOf(spec) {
+    if (!spec.courtWardrobe) return undefined;
+    const saved = tones.get(spec.id) ?? stored.courtTone(spec.id);
+    return SKIN_TONES.some(s => s.id === saved) ? saved : (spec.mannequin ? 'gray' : 'peach');
+  }
+  function showTones(spec, costume) {
+    if (!toneBox) return;
+    toneBox.hidden = !spec.courtWardrobe;
+    if (toneBox.hidden) return;
+    const legend = document.createElement('legend');
+    legend.textContent = '피부색';
+    toneBox.replaceChildren(legend);
+    for (const tone of SKIN_TONES) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = tone.name;
+      button.setAttribute('aria-pressed', String(toneOf(spec) === tone.id));
+      button.style.setProperty('--swatch', tone.swatch);
+      button.onclick = () => {
+        tones.set(spec.id, tone.id);
+        stored.setCourtTone(spec.id, tone.id);
+        choose(spec.id, true, costume);
+      };
+      toneBox.append(button);
+    }
+  }
   const reviewRoot = document.getElementById('fitReview');
   const review = reviewRoot && setupFitReview(reviewRoot);
   let selected = null;   // the chosen player; a hovered card previews another one until the pointer leaves
@@ -60,7 +91,7 @@ export function setupHome({roster, portraits, preview, stageName, stageOutfit, s
     const spec = roster.get(id), costume = costumeId ?? costumesOf(spec)[0].id;
     return portraitFromSheet(portraits, costume === 'base' ? id : id + '/' + costume) ||
       (!spec.courtWardrobe && portraitFromSheet(portraits, id)) ||
-      portraitFromAtlas(spec, outfitArt(spec, costume).then(art => art.url));
+      portraitFromAtlas(spec, outfitArt(spec, costume, toneOf(spec)).then(art => art.url));
   };
   const cards = new Map();
   for (const [id, spec] of roster) {
@@ -121,7 +152,7 @@ export function setupHome({roster, portraits, preview, stageName, stageOutfit, s
     const turn = ++peeking, base = roster.get(id);
     const costume = initialCostume(base, null, stored.costume(id));
     let art;
-    try { art = await outfitArt(base, costume); } catch { return; }
+    try { art = await outfitArt(base, costume, toneOf(base)); } catch { return; }
     if (turn !== peeking) return;
     stageName.textContent = base.name;
     stageOutfit.textContent = costumesOf(base).length > 1 ? costumesOf(base).find(c => c.id === costume).name : '';
@@ -140,16 +171,17 @@ export function setupHome({roster, portraits, preview, stageName, stageOutfit, s
     for (const [key, card] of cards) card.setAttribute('aria-pressed', String(key === id));
     review?.hide();
     showCostumes(id, costume);
+    showTones(base, costume);
     const retry = () => choose(id, remember, costume);
     let art;
-    try { art = await outfitArt(base, costume); } catch { art = null; }
+    try { art = await outfitArt(base, costume, toneOf(base)); } catch { art = null; }
     if (turn !== latest) return; // a newer choice was made while this outfit was being built
     if (!art) return onChoose(null, retry);
     if (review && base.mannequin && base.courtWardrobe) {
-      const bare = costume === 'gray' ? art : await outfitArt(base, 'gray');
+      const bare = costume === 'gray' ? art : await outfitArt(base, 'gray', toneOf(base));
       if (turn !== latest) return;
-      review.show(base, costume, bare.atlasImage, art.atlasImage, value => choose(id, true, value));
-      if (!remember && location.hash === '#fitReview') reviewRoot.scrollIntoView({block: 'start'});
+      review.show(base, costume, bare.atlasImage, art.atlasImage, value => choose(id, true, value), toneOf(base));
+      if (!remember && location.hash === '#fitReview') (toneBox ?? reviewRoot).scrollIntoView({block: 'start'});
     }
     if (preview) {
       const outfit = costumesOf(base).find(c => c.id === costume);
