@@ -53,8 +53,9 @@ export function wearAccessories(image, mask, equipment, layer = 'all') {
       const slot = mask.data[row + Math.floor((x + .5) * mask.width / image.width)];
       if (!inks[slot] || (slotIndex && slot !== slotIndex)) continue;
       const light = (out[p] * 3 + out[p+1] * 6 + out[p+2]) / 10;
-      if (light < 17) continue;
-      const shade = slot === 2 ? (light < 48 ? 0 : light < 92 ? 1 : light < 153 ? 2 : 3)
+      // Registered headband fabric stays continuous even over black hair.
+      if (light < 17 && slot !== 2) continue;
+      const shade = slot === 2 ? (light < 15 ? 0 : light < 55 ? 1 : light < 145 ? 2 : 3)
         : (light < 66 ? 0 : light < 124 ? 1 : light < 190 ? 2 : 3);
       out.set(inks[slot][shade], p);
     }
