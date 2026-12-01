@@ -1,0 +1,70 @@
+{
+  "name": "여성 · 건강 볼륨 (라라 기준 폼)",
+  "detailScale": 2,
+  "body": "body.webp",
+  "defaultHead": "head",
+  "heads": {
+    "head": {
+      "name": "갈색 하이 포니테일 · 아이보리 헤어밴드",
+      "sheet": "head-detail.webp",
+      "mask": "head-mask.png"
+    },
+    "braid": {
+      "name": "흑갈색 외줄 땋은 머리 · 진홍 끈",
+      "sheet": "heads/braid.webp",
+      "mask": "heads/braid-mask.png"
+    }
+  },
+  "tops": {
+    "cherry": {
+      "name": "체리 탱크톱",
+      "sheet": "cherry.webp",
+      "motionMask": "motion/cherry.webp",
+      "tucked": true
+    },
+    "mint": {
+      "name": "네이비 민트 크롭티",
+      "sheet": "mint.webp",
+      "detailSheet": "mint-detail.webp",
+      "dyePalette": [
+        "171527",
+        "211e33",
+        "2b273f",
+        "352f49",
+        "3e3754",
+        "4a435e",
+        "5c546c"
+      ],
+      "motionMask": "motion/mint.webp",
+      "tucked": true
+    },
+    "crimson": {
+      "name": "진홍 크롭탑",
+      "sheet": "crimson.webp",
+      "motionMask": "motion/crimson.webp",
+      "tucked": true
+    }
+  },
+  "bottoms": {
+    "pleats": {
+      "name": "플리츠스커트",
+      "sheet": "pleats.webp"
+    },
+    "graphite": {
+      "name": "그래파이트 트랙팬츠",
+      "sheet": "graphite.webp"
+    },
+    "leggings": {
+      "name": "진홍 라인 레깅스",
+      "sheet": "leggings.webp"
+    }
+  },
+  "layers": {
+    "front": "layers/front.png",
+    "grip": "layers/grip.png",
+    "arms": {
+      "ballArm": "FFFFFFFBFBFBFFBF",
+      "guideArm": "FFFBBFFFBFFFFBFF"
+    }
+  }
+}

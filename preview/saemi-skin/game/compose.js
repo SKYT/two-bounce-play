@@ -1,0 +1,298 @@
+// Mix-and-match outfits are assembled in the game from a shared form (game/forms/<form>/) in layer order
+// (docs/part-map.md): body → bottom → top (a tucked top or an over-top bottom swaps those two) → front arms
+// (the body's arm pixels come back over the clothes; only a top may stay on them, as a sleeve) → high-density head
+// (never over a front arm), plus the takeoff/landing secondary-motion frames.
+// The pure functions work on {width, height, data} RGBA images so Node tests can compare them with
+// scripts/compose-mannequin.py pixel for pixel. Only composeOutfit() touches the DOM.
+
+import {asset} from './version.js?v=ce46ec5';
+import {tintSkin} from './skin.js?v=ce46ec5';
+import {recolor} from './recolor.js?v=ce46ec5';
+
+// Patch alpha: 0 keeps the pixel underneath, 128 clears it, 255 replaces it.
+export function applyPatch(base, part) {
+  const out = new Uint8ClampedArray(base.data);
+  const src = part.data;
+  for (let i = 0; i < out.length; i += 4) {
+    const a = src[i + 3];
+    if (a === 128) { out[i] = out[i + 1] = out[i + 2] = out[i + 3] = 0; }
+    else if (a === 255) { out[i] = src[i]; out[i + 1] = src[i + 1]; out[i + 2] = src[i + 2]; out[i + 3] = 255; }
+  }
+  return {width: base.width, height: base.height, data: out};
+}
+
+// Front arms come back over the clothes: a pixel in `front` shows the body, unless the top paints it (a sleeve).
+export function restoreFront(dressed, body, top, front) {
+  const out = new Uint8ClampedArray(dressed.data);
+  for (let i = 0; i < out.length; i += 4) {
+    if (!isSet(front, i) || top.data[i + 3] === 255) continue;
+    out[i] = body.data[i]; out[i + 1] = body.data[i + 1]; out[i + 2] = body.data[i + 2]; out[i + 3] = body.data[i + 3];
+  }
+  return {width: dressed.width, height: dressed.height, data: out};
+}
+
+// Pixels of `sheet` (scale × the 1x mask) where `mask` is set; the rest transparent.
+export function maskSheet(sheet, mask, scale) {
+  const out = new Uint8ClampedArray(sheet.data.length);
+  for (let y = 0; y < sheet.height; y++) {
+    const row = Math.floor(y / scale) * mask.width;
+    for (let x = 0; x < sheet.width; x++) {
+      if (!isSet(mask, (row + Math.floor(x / scale)) * 4)) continue;
+      const i = (y * sheet.width + x) * 4;
+      out[i] = sheet.data[i]; out[i + 1] = sheet.data[i + 1]; out[i + 2] = sheet.data[i + 2]; out[i + 3] = sheet.data[i + 3];
+    }
+  }
+  return {width: sheet.width, height: sheet.height, data: out};
+}
+
+export function upscale(image, k) {
+  if (k === 1) return {...image, data: image.data.slice()};
+  const width = image.width * k, height = image.height * k, out = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    const row = Math.floor(y / k) * image.width;
+    for (let x = 0; x < width; x++) {
+      const s = (row + Math.floor(x / k)) * 4, d = (y * width + x) * 4;
+      out[d] = image.data[s]; out[d + 1] = image.data[s + 1]; out[d + 2] = image.data[s + 2]; out[d + 3] = image.data[s + 3];
+    }
+  }
+  return {width, height, data: out};
+}
+
+// Copy `detail` into `target` wherever `mask` is set and `front` (1x, `scale` smaller) is not;
+// boxes map a source cell to a target cell.
+function pasteMasked(target, detail, mask, from = [0, 0, detail.width, detail.height], to = [0, 0], front = null, scale = 1) {
+  const [sx, sy, w, h] = from, [tx, ty] = to;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const s = ((sy + y) * detail.width + sx + x) * 4;
+      if (!isSet(mask, s)) continue;
+      if (front && isSet(front, (Math.floor((sy + y) / scale) * front.width + Math.floor((sx + x) / scale)) * 4)) continue;
+      const d = ((ty + y) * target.width + tx + x) * 4;
+      target.data[d] = detail.data[s]; target.data[d + 1] = detail.data[s + 1];
+      target.data[d + 2] = detail.data[s + 2]; target.data[d + 3] = detail.data[s + 3];
+    }
+  }
+}
+// Masks are 1-bit PNGs: a set pixel is white (and opaque, if the decoder adds alpha).
+const isSet = (mask, i) => mask.data[i] > 0;
+
+export function addHead(sheet, head, scale, cells, cellSize, columns, front = null) {
+  const out = upscale(sheet, scale);
+  if (!cells) { pasteMasked(out, head.image, head.mask, undefined, undefined, front, scale); return out; }
+  const size = cellSize * scale;
+  cells.forEach((cell, index) => {
+    pasteMasked(out, head.image, head.mask,
+      [cell % columns * size, Math.floor(cell / columns) * size, size, size],
+      [index % columns * size, Math.floor(index / columns) * size], front, scale);
+  });
+  return out;
+}
+
+// Same arithmetic as scripts/mannequin_motion.py: an elliptical falloff shifts movable pixels vertically.
+export function bakeMotion(outfit, mask, motion, amplitude, size, columns) {
+  const frames = motion.frames, rows = Math.ceil(frames.length / columns);
+  const width = columns * size, height = rows * size, out = new Uint8ClampedArray(width * height * 4);
+  const [rx, ry] = motion.radius;
+  const at = (img, x, y) => (y * img.width + x) * 4;
+  frames.forEach(([cell, cx, cy, direction], index) => {
+    const ox = cell % columns * size, oy = Math.floor(cell / columns) * size;
+    const dx = index % columns * size, dy = Math.floor(index / columns) * size;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const s = at(outfit, ox + x, oy + y), d = (dy + y) * width * 4 + (dx + x) * 4;
+      out.set(outfit.data.subarray(s, s + 4), d);
+    }
+    for (let y = cy - ry; y <= cy + ry; y++) {
+      for (let x = cx - rx; x <= cx + rx; x++) {
+        const weight = Math.max(0, 1 - ((x - cx) / rx) ** 2 - ((y - cy) / ry) ** 2);
+        const shift = Math.floor(amplitude * weight + 0.5);
+        const sampleY = y - direction * shift;
+        if (!shift || x < 0 || x >= size || y < 0 || y >= size || sampleY < 0 || sampleY >= size) continue;
+        if (!mask.data[at(mask, ox + x, oy + y) + 3] || !mask.data[at(mask, ox + x, oy + sampleY) + 3]) continue;
+        const s = at(outfit, ox + x, oy + sampleY), d = (dy + y) * width * 4 + (dx + x) * 4;
+        out.set(outfit.data.subarray(s, s + 4), d);
+      }
+    }
+  });
+  return {width, height, data: out};
+}
+
+// Detailed clothes and heads share one pixel grid. Promote the other layers of just this outfit.
+function matchPartResolution(form, outfit) {
+  const {images, rig} = form;
+  const top = images.tops[outfit.top], bottom = images.bottoms[outfit.bottom];
+  const width = Math.max(top?.width || 0, bottom?.width || 0, images.body.width);
+  if (width === images.body.width) return form;
+  const scale = width / images.body.width;
+  if (scale !== form.detailScale || !form.heads?.[outfit.head ?? form.defaultHead]) {
+    throw new Error('Garment detail must match the selected head resolution');
+  }
+  const fit = img => img && (img.width === width ? img : upscale(img, scale));
+  const motionMask = images.motionMasks?.[outfit.top];
+  let motion = form.motion;
+  if (motionMask && motion?.tops?.[outfit.top]) {
+    motion = {...motion, frames: motion.frames.map(([cell,x,y,dir]) => [cell,x*scale,y*scale,dir]),
+      radius: motion.radius.map(value => value * scale),
+      tops: {...motion.tops, [outfit.top]: motion.tops[outfit.top] * scale}};
+  }
+  return {...form, detailScale: 1, rig: {...rig, cellSize: rig.cellSize * scale}, motion,
+    images: {...images, body: fit(images.body), front: fit(images.front),
+      tops: {[outfit.top]: fit(top)}, bottoms: {[outfit.bottom]: fit(bottom)},
+      motionMasks: {[outfit.top]: fit(motionMask)}}};
+}
+
+// Hand art has its own pixel grid. Stamp it onto the finished atlas or the corresponding
+// cells in a motion strip so other body parts keep their native rendering and animation.
+function applyHandPose(target, patch, columns, remap, motionFrames = null) {
+  const original = remap ? target.data.slice() : null;
+  const tile = target.width / columns;
+  const sourceTile = patch.width / columns;
+  const ratio = sourceTile / tile;
+  const count = motionFrames?.length ?? columns * target.height / tile;
+  for (let dest = 0; dest < count; dest++) {
+    const cell = motionFrames?.[dest][0] ?? dest;
+    const sx = (cell % columns) * sourceTile, sy = Math.floor(cell / columns) * sourceTile;
+    const dx = (dest % columns) * tile, dy = Math.floor(dest / columns) * tile;
+    for (let y = 0; y < tile; y++) {
+      const row = (sy + Math.floor(y * ratio)) * patch.width + sx;
+      for (let x = 0; x < tile; x++) {
+        const src = (row + Math.floor(x * ratio)) * 4;
+        const alpha = patch.data[src + 3];
+        if (!alpha) continue;
+        const dst = ((dy + y) * target.width + dx + x) * 4;
+        if (original) {
+          // R/G select one pixel in the unmodified dressed cell, including its transparency.
+          const px = dx + Math.floor(patch.data[src] / ratio);
+          const py = dy + Math.floor(patch.data[src + 1] / ratio);
+          const from = (py * target.width + px) * 4;
+          target.data.set(original.subarray(from, from + 4), dst);
+        } else if (alpha === 128) target.data.fill(0, dst, dst + 4);
+        else if (alpha === 255) target.data.set(patch.data.subarray(src, src + 4), dst);
+      }
+    }
+  }
+}
+
+// form: parsed form.json with images already decoded. outfit: {top, bottom, head}.
+export function buildOutfit(form, outfit) {
+  form = matchPartResolution(form, outfit);
+  const {rig, images} = form;
+  // colour variants (game/recolor.js) are made from the part itself: same pixels, another hue
+  const tone = outfit.colors?.skin, mask = images.skinMask;
+  const body = tintSkin(images.body, mask, tone);
+  const tintedTop = tintSkin(images.tops[outfit.top], mask, tone, 'cloth', form.tops[outfit.top]?.dyePalette);
+  const tintedBottom = tintSkin(images.bottoms[outfit.bottom], mask, tone, 'cloth', form.bottoms[outfit.bottom]?.dyePalette);
+  const top = recolor(tintedTop, outfit.colors?.top, form.tops[outfit.top]?.dyePalette);
+  const bottom = recolor(tintedBottom, outfit.colors?.bottom, form.bottoms[outfit.bottom]?.dyePalette);
+  // the mannequin is a featureless base layer: it is never shown without a top and a bottom (basic underwear at least)
+  if (!top || !bottom) throw new Error(`outfit needs a top and a bottom: ${outfit.top} / ${outfit.bottom}`);
+  // default: a top is worn over the bottom; a tucked top or an over-top bottom (long skirt, dress) swaps them
+  const bottomOver = form.tops[outfit.top]?.tucked || form.bottoms[outfit.bottom]?.layer === 'over-top';
+  let uniform = bottomOver ? applyPatch(applyPatch(body, top), bottom) : applyPatch(applyPatch(body, bottom), top);
+  const front = images.front || null;
+  if (front) uniform = restoreFront(uniform, body, top, front);
+  const head = form.heads?.[outfit.head ?? form.defaultHead] && {image: tintSkin(images.heads[outfit.head ?? form.defaultHead], mask, tone, 'head'),
+    mask: images.headMasks[outfit.head ?? form.defaultHead]};
+  const scale = head ? form.detailScale : 1;
+  const sheet = head ? addHead(uniform, head, scale, undefined, undefined, undefined, front) : uniform;
+  let motion = null;
+  const amplitude = form.motion?.tops?.[outfit.top];
+  if (amplitude && images.motionMasks[outfit.top]) {
+    const strip = bakeMotion(uniform, images.motionMasks[outfit.top], form.motion, amplitude, rig.cellSize, rig.columns);
+    motion = head ? addHead(strip, head, scale, form.motion.frames.map(f => f[0]), rig.cellSize, rig.columns, front) : strip;
+  }
+  // fingers that close over the ball, drawn again after the ball (layers/grip.png)
+  if (images.handPose) {
+    applyHandPose(sheet, images.handPose, rig.columns, images.remapHands);
+    if (motion) applyHandPose(motion, images.handPose, rig.columns, images.remapHands, form.motion.frames);
+  }
+  const grip = images.grip ? maskSheet(sheet, images.grip, sheet.width / images.grip.width) : null;
+  return {sheet, motion, grip, cellSize: rig.cellSize * scale};
+}
+
+// ---- browser side ----
+
+async function decode(url) {
+  const blob = await (await fetch(url)).blob();
+  // No colour management or premultiplication: patch alphas (0/128/255) and colours must survive exactly.
+  const bitmap = await createImageBitmap(blob, {premultiplyAlpha: 'none', colorSpaceConversion: 'none'});
+  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+  const ctx = canvas.getContext('2d', {willReadFrequently: true});
+  ctx.drawImage(bitmap, 0, 0);
+  const {data} = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+  return {width: bitmap.width, height: bitmap.height, data};
+}
+
+function toCanvas(image) {
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width; canvas.height = image.height;
+  canvas.getContext('2d').putImageData(new ImageData(image.data, image.width, image.height), 0, 0);
+  return canvas;
+}
+
+const decoded = new Map(), outfitCache = new Map();
+const decodeOnce = url => {
+  if (!decoded.has(url.href)) decoded.set(url.href, decode(url));
+  return decoded.get(url.href);
+};
+
+// Fetch only what this outfit uses: body, its top and bottom, its head and the top's motion mask.
+async function partsFor(form, outfit, pose) {
+  const head = outfit.head ?? form.defaultHead, {urls} = form;
+  const one = async (map, id) => (map[id] ? {[id]: await decodeOnce(map[id])} : {});
+  const topUrls = form.heads?.[head] && urls.topDetails?.[outfit.top] ? urls.topDetails : urls.tops;
+  const bottomUrls = form.heads?.[head] && urls.bottomDetails?.[outfit.bottom] ? urls.bottomDetails : urls.bottoms;
+  const gripUrl = pose?.grip ?? urls.grip;
+  const [body, tops, bottoms, heads, headMasks, motionMasks, front, grip, handPose, skinMask] = await Promise.all([
+    decodeOnce(urls.body), one(topUrls, outfit.top), one(bottomUrls, outfit.bottom),
+    one(urls.heads, head), one(urls.headMasks, head), one(urls.motionMasks, outfit.top),
+    urls.front ? decodeOnce(urls.front) : null, gripUrl ? decodeOnce(gripUrl) : null,
+    pose ? decodeOnce(pose.sheet) : null,
+    outfit.colors?.skin && urls.skinMask ? decodeOnce(urls.skinMask) : null]);
+  return {...form, images: {body, tops, bottoms, heads, headMasks, motionMasks, front, grip, handPose, skinMask, remapHands: pose?.remap}};
+}
+
+// A static fitting proof from the master, independent of the animated uniform atlas.
+export async function fittingSprite(form, tone) {
+  const [body, mask] = await Promise.all([form.skin.fitting, form.skin.fittingMask].map(path => decodeOnce(asset(path, form.base))));
+  return toCanvas(tone === 'gray' ? body : tintSkin(body, mask, tone || 'peach'));
+}
+
+// After a form player is shown, fetch the rest of their wardrobe in the background so switching is instant.
+export function prefetchParts(form, outfits, pose) {
+  const later = globalThis.requestIdleCallback || (fn => setTimeout(fn, 300));
+  later(() => outfits.forEach(outfit => partsFor(form, outfit, pose).catch(() => {})));
+}
+
+// A composed outfit holds a 1024² sheet (4 MB) and more: the creator makes a new one at every head, garment and
+// colour change, so only the most recently used ones are kept (phone webviews run out of memory otherwise).
+// An entry dropped here is rebuilt when asked for again; anything already drawing it keeps its own canvases.
+export const OUTFITS_KEPT = 16;
+export function cached(cache, key, make, limit = OUTFITS_KEPT) {
+  if (cache.has(key)) {
+    const value = cache.get(key);
+    cache.delete(key);          // most recent last
+    cache.set(key, value);
+    return value;
+  }
+  const value = make();
+  cache.set(key, value);
+  while (cache.size > limit) cache.delete(cache.keys().next().value);
+  return value;
+}
+
+// Returns canvases ready for drawImage plus an object URL for CSS portraits; cached per outfit (see above).
+export async function composeOutfit(form, outfit, pose) {
+  const key = form.base.href + '|' + outfit.top + '|' + outfit.bottom + '|' + (outfit.head ?? '') + '|' +
+    (outfit.colors?.skin ?? '') + '|' + (outfit.colors?.top ?? '') + '|' + (outfit.colors?.bottom ?? '') + '|' + (pose?.sheet.href ?? '') + '|' + (pose?.grip.href ?? '');
+  return cached(outfitCache, key, () => (async () => {
+      const built = buildOutfit(await partsFor(form, outfit, pose), outfit);
+      const sheet = toCanvas(built.sheet);
+      let url; // PNG encoding is slow: only when a portrait actually needs this outfit as an image URL
+      return {sheet, motion: built.motion && toCanvas(built.motion), grip: built.grip && toCanvas(built.grip),
+        cellSize: built.cellSize,
+        get url() {
+          url ??= new Promise(resolve => sheet.toBlob(resolve, 'image/png')).then(blob => URL.createObjectURL(blob));
+          return url;
+        }};
+  })());
+}

@@ -1,0 +1,23 @@
+{
+  "name": "메이",
+  "status": "original",
+  "form": "female-healthy",
+  "head": "braid",
+  "hand": "right",
+  "heightM": 1.7,
+  "strideM": 1.28,
+  "releaseMs": 255,
+  "jump": {
+    "startMs": 25,
+    "durationMs": 470,
+    "peakPixels": 34
+  },
+  "poses": {
+    "flight": [[0,3],[88,4],[178,10],[255,5],[350,6],[450,11],[495,7],[635,1],[730,0]]
+  },
+  "flightMotion": [[40,80,0],[90,147,1],[457,491,2],[507,554,3],[572,620,4]],
+  "wardrobe": {
+    "top": ["crimson","mint"],
+    "bottom": ["leggings","graphite"]
+  }
+}
