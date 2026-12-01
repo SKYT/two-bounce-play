@@ -3,8 +3,10 @@
   "skin": {
     "mask": "skin-mask.png",
     "fitting": "fitting-idle.webp",
-    "fittingMask": "fitting-mask.png"
+    "fittingMask": "fitting-mask.png",
+    "accessoryFitting": "accessory-fitting.json"
   },
+  "accessoryMask": "accessory-mask.json",
   "detailScale": 2,
   "body": "body.webp",
   "heads": {

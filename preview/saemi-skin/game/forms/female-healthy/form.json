@@ -1,5 +1,6 @@
 {
   "name": "여성 · 건강 볼륨 (라라 기준 폼)",
+  "accessoryMask": "accessory-mask.json",
   "detailScale": 2,
   "body": "body.webp",
   "defaultHead": "head",

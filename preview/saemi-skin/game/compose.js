@@ -5,9 +5,10 @@
 // The pure functions work on {width, height, data} RGBA images so Node tests can compare them with
 // scripts/compose-mannequin.py pixel for pixel. Only composeOutfit() touches the DOM.
 
-import {asset} from './version.js?v=e9858dc';
-import {tintSkin} from './skin.js?v=e9858dc';
-import {recolor} from './recolor.js?v=e9858dc';
+import {wearAccessories, loadPlacement, SLOTS} from './accessories.js?v=81f06a0';
+import {asset} from './version.js?v=81f06a0';
+import {tintSkin} from './skin.js?v=81f06a0';
+import {recolor} from './recolor.js?v=81f06a0';
 
 // Patch alpha: 0 keeps the pixel underneath, 128 clears it, 255 replaces it.
 export function applyPatch(base, part) {
@@ -178,7 +179,8 @@ export function buildOutfit(form, outfit) {
   const {rig, images} = form;
   // colour variants (game/recolor.js) are made from the part itself: same pixels, another hue
   const tone = outfit.colors?.skin, mask = images.skinMask;
-  const body = tintSkin(images.body, mask, tone);
+  const wear = (image, layer) => wearAccessories(image, images.accessoryMask, outfit.equipment, layer);
+  const body = wear(tintSkin(images.body, mask, tone), 'shoes');
   const tintedTop = tintSkin(images.tops[outfit.top], mask, tone, 'cloth', form.tops[outfit.top]?.dyePalette);
   const tintedBottom = tintSkin(images.bottoms[outfit.bottom], mask, tone, 'cloth', form.bottoms[outfit.bottom]?.dyePalette);
   const top = recolor(tintedTop, outfit.colors?.top, form.tops[outfit.top]?.dyePalette);
@@ -190,7 +192,8 @@ export function buildOutfit(form, outfit) {
   let uniform = bottomOver ? applyPatch(applyPatch(body, top), bottom) : applyPatch(applyPatch(body, bottom), top);
   const front = images.front || null;
   if (front) uniform = restoreFront(uniform, body, top, front);
-  const head = form.heads?.[outfit.head ?? form.defaultHead] && {image: tintSkin(images.heads[outfit.head ?? form.defaultHead], mask, tone, 'head'),
+  uniform = wear(uniform, 'wristband');
+  const head = form.heads?.[outfit.head ?? form.defaultHead] && {image: wear(tintSkin(images.heads[outfit.head ?? form.defaultHead], mask, tone, 'head'), 'headband'),
     mask: images.headMasks[outfit.head ?? form.defaultHead]};
   const scale = head ? form.detailScale : 1;
   const sheet = head ? addHead(uniform, head, scale, undefined, undefined, undefined, front) : uniform;
@@ -242,19 +245,21 @@ async function partsFor(form, outfit, pose) {
   const topUrls = form.heads?.[head] && urls.topDetails?.[outfit.top] ? urls.topDetails : urls.tops;
   const bottomUrls = form.heads?.[head] && urls.bottomDetails?.[outfit.bottom] ? urls.bottomDetails : urls.bottoms;
   const gripUrl = pose?.grip ?? urls.grip;
-  const [body, tops, bottoms, heads, headMasks, motionMasks, front, grip, handPose, skinMask] = await Promise.all([
+  const [body, tops, bottoms, heads, headMasks, motionMasks, front, grip, handPose, skinMask, accessoryMask] = await Promise.all([
     decodeOnce(urls.body), one(topUrls, outfit.top), one(bottomUrls, outfit.bottom),
     one(urls.heads, head), one(urls.headMasks, head), one(urls.motionMasks, outfit.top),
     urls.front ? decodeOnce(urls.front) : null, gripUrl ? decodeOnce(gripUrl) : null,
     pose ? decodeOnce(pose.sheet) : null,
-    outfit.colors?.skin && urls.skinMask ? decodeOnce(urls.skinMask) : null]);
-  return {...form, images: {body, tops, bottoms, heads, headMasks, motionMasks, front, grip, handPose, skinMask, remapHands: pose?.remap}};
+    outfit.colors?.skin && urls.skinMask ? decodeOnce(urls.skinMask) : null,
+    outfit.equipment && urls.accessoryMask ? loadPlacement(urls.accessoryMask) : null]);
+  return {...form, images: {body, tops, bottoms, heads, headMasks, motionMasks, front, grip, handPose, skinMask, accessoryMask, remapHands: pose?.remap}};
 }
 
 // A static fitting proof from the master, independent of the animated uniform atlas.
-export async function fittingSprite(form, tone) {
+export async function fittingSprite(form, tone, equipment) {
   const [body, mask] = await Promise.all([form.skin.fitting, form.skin.fittingMask].map(path => decodeOnce(asset(path, form.base))));
-  return toCanvas(tone === 'gray' ? body : tintSkin(body, mask, tone || 'peach'));
+  const placement = equipment && form.skin.accessoryFitting ? await loadPlacement(asset(form.skin.accessoryFitting, form.base)) : null;
+  return toCanvas(wearAccessories(tone === 'gray' ? body : tintSkin(body, mask, tone || 'peach'), placement, equipment));
 }
 
 // After a form player is shown, fetch the rest of their wardrobe in the background so switching is instant.
@@ -283,7 +288,7 @@ export function cached(cache, key, make, limit = OUTFITS_KEPT) {
 // Returns canvases ready for drawImage plus an object URL for CSS portraits; cached per outfit (see above).
 export async function composeOutfit(form, outfit, pose) {
   const key = form.base.href + '|' + outfit.top + '|' + outfit.bottom + '|' + (outfit.head ?? '') + '|' +
-    (outfit.colors?.skin ?? '') + '|' + (outfit.colors?.top ?? '') + '|' + (outfit.colors?.bottom ?? '') + '|' + (pose?.sheet.href ?? '') + '|' + (pose?.grip.href ?? '');
+    (outfit.colors?.skin ?? '') + '|' + (outfit.colors?.top ?? '') + '|' + (outfit.colors?.bottom ?? '') + '|' + SLOTS.map(slot => outfit.equipment?.[slot] || '').join(',') + '|' + (pose?.sheet.href ?? '') + '|' + (pose?.grip.href ?? '');
   return cached(outfitCache, key, () => (async () => {
       const built = buildOutfit(await partsFor(form, outfit, pose), outfit);
       const sheet = toCanvas(built.sheet);

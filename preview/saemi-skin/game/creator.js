@@ -1,16 +1,17 @@
 // Creator screen: make "my player" from a shared form's parts. Every change is composed live on its own stage
 // with the game's own code. Saving stores the recipe on the device; the page reloads with the new player chosen.
-import {fittingSprite} from './compose.js?v=e9858dc';
-import {createPreview} from './preview.js?v=e9858dc';
+import {fittingSprite} from './compose.js?v=81f06a0';
+import {createPreview} from './preview.js?v=81f06a0';
 import {formsOf, choicesOf, defaultRecipe, randomRecipe, validRecipe, recipeData, nextCustomId, MAX_CUSTOM, bodyLabel,
-  switchForm} from './custom.js?v=e9858dc';
-import {resolveFormPlayer, outfitArt} from './players.js?v=e9858dc';
-import {rosterBars} from './stats.js?v=e9858dc';
-import {showStats} from './home.js?v=e9858dc';
-import {stored} from './storage.js?v=e9858dc';
+  switchForm} from './custom.js?v=81f06a0';
+import {resolveFormPlayer, outfitArt} from './players.js?v=81f06a0';
+import {rosterBars} from './stats.js?v=81f06a0';
+import {showStats} from './home.js?v=81f06a0';
+import {stored} from './storage.js?v=81f06a0';
 
 const GROUPS = [['skinTone', 'skinTones', '피부색'], ['head', 'heads', '머리'], ['top', 'tops', '상의'], ['topColor', 'colors', '상의 색'], ['bottom', 'bottoms', '하의'],
-  ['bottomColor', 'colors', '하의 색'], ['hand', 'hands', '슛 손'], ['rhythm', 'rhythms', '슛 리듬'], ['height', 'heights', '키']];
+  ['bottomColor', 'colors', '하의 색'], ['wristband', 'wristband', '손목밴드'], ['headband', 'headband', '헤어밴드'],
+  ['shoes', 'shoes', '신발'], ['hand', 'hands', '슛 손'], ['rhythm', 'rhythms', '슛 리듬'], ['height', 'heights', '키']];
 
 export function setupCreator({roster, ballStyle, els, onDone, onClose}) {
   const forms = formsOf(roster);
@@ -65,7 +66,7 @@ export function setupCreator({roster, ballStyle, els, onDone, onClose}) {
       const canvas = els.fittingCanvas;
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      fittingSprite(form, recipe.skinTone).then(sprite => {
+      fittingSprite(form, recipe.skinTone, data.equipment).then(sprite => {
         if (mine !== turn) return;
         ctx.drawImage(sprite, 0, 0);
       }).catch(() => { if (mine === turn) els.fitting.hidden = true; });

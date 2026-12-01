@@ -1,7 +1,7 @@
 // Players are data: game/players/index.json lists them, game/players/<id>/player.json describes each one.
 // Adding a player or an outfit never needs a code change.
-import {asset} from './version.js?v=e9858dc';
-import {composeOutfit, prefetchParts} from './compose.js?v=e9858dc';
+import {asset} from './version.js?v=81f06a0';
+import {composeOutfit, prefetchParts} from './compose.js?v=81f06a0';
 
 const home = new URL('./players/', import.meta.url);
 const forms = new URL('./forms/', import.meta.url);
@@ -36,6 +36,7 @@ async function loadForm(name, base) {
   const urls = {body: asset(form.costumeBody ?? form.body, dir), tops: {}, bottoms: {}, topDetails: {}, bottomDetails: {}, heads: {}, headMasks: {}, motionMasks: {},
     front: form.layers?.front ? asset(form.layers.front, dir) : null,
     grip: form.layers?.grip ? asset(form.layers.grip, dir) : null};
+  if (form.accessoryMask) urls.accessoryMask = asset(form.accessoryMask, dir);
   if (form.skin) urls.skinMask = asset(form.skin.mask, dir);
   for (const [id, part] of Object.entries(form.tops)) {
     urls.tops[id] = asset(part.sheet, dir);
@@ -67,6 +68,7 @@ export function resolveFormPlayer(id, data, form, playerDir = new URL(id + '/', 
   const costumes = [];
   for (const top of data.wardrobe.top) for (const bottom of data.wardrobe.bottom) {
     costumes.push({id: top + '-' + bottom, name: wardrobe.top[top] + ' · ' + wardrobe.bottom[bottom], top, bottom, head,
+      ...(data.equipment ? {equipment: data.equipment} : {}),
       ...(data.colors ? {colors: data.colors} : {})});
   }
   const shotRig = data.useShotRig && !data.hands && !data.handPose ? form.shotRig : null;

@@ -1,11 +1,11 @@
-import {fitCanvas} from './canvas-resolution.js?v=e9858dc';
-import {loadPlayer} from './player-renderer.js?v=e9858dc';
-import {createBallSprite} from './art/ball.js?v=e9858dc';
-import {drawCourt} from './art/court.js?v=e9858dc';
-import {createHoopLayer} from './art/hoop.js?v=e9858dc';
+import {fitCanvas} from './canvas-resolution.js?v=81f06a0';
+import {loadPlayer} from './player-renderer.js?v=81f06a0';
+import {createBallSprite} from './art/ball.js?v=81f06a0';
+import {drawCourt} from './art/court.js?v=81f06a0';
+import {createHoopLayer} from './art/hoop.js?v=81f06a0';
 
-import {layoutFrame, COURT_SIZE} from './frame.js?v=e9858dc';
-export {hitStop} from './frame.js?v=e9858dc';
+import {layoutFrame, COURT_SIZE} from './frame.js?v=81f06a0';
+export {hitStop} from './frame.js?v=81f06a0';
 
 const {width, height} = COURT_SIZE;
 

@@ -1,15 +1,15 @@
-import {enableMannequinReview} from './mannequin.js?v=e9858dc';
-import {scene as baseScene, rules} from './defaults.js?v=e9858dc';
-import {loadRoster, loadPortraits, addCustomPlayers} from './players.js?v=e9858dc';
-import {formsOf, defaultRecipe, validRecipe, recipeData, decodeRecipe, encodeRecipe, migrateRecipe, MAX_CUSTOM} from './custom.js?v=e9858dc';
-import {setupCreator} from './creator.js?v=e9858dc';
-import {setupHome} from './home.js?v=e9858dc';
-import {stored, loadStorage} from './storage.js?v=e9858dc';
-import {createPreview} from './preview.js?v=e9858dc';
-import {createRenderer} from './render.js?v=e9858dc';
-import {newMatch, charge, cancelCharge, release, advance} from './match.js?v=e9858dc';
-import {enableAudio, tone, swish, setMuted, isMuted, pauseAudio, resumeAudio} from './audio.js?v=e9858dc';
-import {nativeStore, userKey, watchSafeArea, leaderboardReady, submitScore, openLeaderboard, log} from './toss.js?v=e9858dc';
+import {enableMannequinReview} from './mannequin.js?v=81f06a0';
+import {scene as baseScene, rules} from './defaults.js?v=81f06a0';
+import {loadRoster, loadPortraits, addCustomPlayers} from './players.js?v=81f06a0';
+import {formsOf, defaultRecipe, validRecipe, recipeData, decodeRecipe, encodeRecipe, migrateRecipe, MAX_CUSTOM} from './custom.js?v=81f06a0';
+import {setupCreator} from './creator.js?v=81f06a0';
+import {setupHome} from './home.js?v=81f06a0';
+import {stored, loadStorage} from './storage.js?v=81f06a0';
+import {createPreview} from './preview.js?v=81f06a0';
+import {createRenderer} from './render.js?v=81f06a0';
+import {newMatch, charge, cancelCharge, release, advance} from './match.js?v=81f06a0';
+import {enableAudio, tone, swish, setMuted, isMuted, pauseAudio, resumeAudio} from './audio.js?v=81f06a0';
+import {nativeStore, userKey, watchSafeArea, leaderboardReady, submitScore, openLeaderboard, log} from './toss.js?v=81f06a0';
 
 const el = id => document.getElementById(id);
 const home = el('home'), court = el('court'), canvas = el('view'), button = el('shoot');
@@ -233,11 +233,11 @@ function setupCustom(roster) {
     el('customTools').hidden = !recipe;
     el('customNote').textContent = '';
     const base = roster.get(id), skinButton = el('skinCustomize');
-    skinButton.hidden = !base?.composed?.skin || !!recipe;
+    skinButton.hidden = !base?.composed?.accessoryMask || !!recipe;
     skinButton.onclick = () => {
       const entry = forms.get(base.composed.id);
       openCreator({...defaultRecipe(entry, base.name), head: base.head, top: outfit?.top || base.costumes[0].top,
-        bottom: outfit?.bottom || base.costumes[0].bottom, rhythm: base.id, skinTone: 'gray'});
+        bottom: outfit?.bottom || base.costumes[0].bottom, rhythm: base.id, skinTone: base.composed.skin ? 'gray' : undefined});
     };
     if (!recipe) return;
     el('editPlayer').onclick = () => openCreator(recipe);

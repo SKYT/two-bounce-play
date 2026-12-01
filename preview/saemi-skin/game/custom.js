@@ -3,8 +3,9 @@
 // Every choice comes from the form (heads, tops, bottoms) and from the roster (shot rhythm of players on that
 // form), so a new part or player drawn by GPT shows up here with no extra data.
 
-import {SKIN_TONES} from './skin.js?v=e9858dc';
-import {COLORS} from './recolor.js?v=e9858dc';
+import {ACCESSORIES, SLOTS, selectedAccessories} from './accessories.js?v=81f06a0';
+import {SKIN_TONES} from './skin.js?v=81f06a0';
+import {COLORS} from './recolor.js?v=81f06a0';
 
 export const MAX_CUSTOM = 5;
 export const HEIGHTS = [{id: 's', name: '작게', heightM: 1.62}, {id: 'm', name: '보통', heightM: 1.70},
@@ -41,7 +42,7 @@ export function bodyLabel(name = '') {
 // Another body type, keeping every choice the new form also offers (same part ids are the same garment).
 export function switchForm(recipe, entry) {
   const c = choicesOf(entry), keep = (list, id, fallback) => list.some(x => x.id === id) ? id : fallback;
-  return {...recipe, form: entry.id, skinTone: entry.form.skin ? recipe.skinTone : undefined,
+  return {...recipe, ...Object.fromEntries(SLOTS.filter(slot => recipe[slot] && !entry.form.accessoryMask).map(slot => [slot, undefined])), form: entry.id, skinTone: entry.form.skin ? recipe.skinTone : undefined,
     head: c.heads.length ? keep(c.heads, recipe.head, entry.form.defaultHead ?? c.heads[0].id) : undefined,
     top: keep(c.tops, recipe.top, c.tops[0].id), bottom: keep(c.bottoms, recipe.bottom, c.bottoms[0].id),
     rhythm: keep(c.rhythms, recipe.rhythm, c.rhythms[0].id)};
@@ -52,7 +53,9 @@ export function choicesOf(entry) {
   const list = parts => Object.entries(parts || {}).map(([id, part]) => ({id, name: part.name}));
   // colour '' is the garment as drawn; the rest are hue variants (game/recolor.js)
   const colors = [{id: '', name: '기본'}, ...COLORS.map(({id, name, swatch}) => ({id, name, swatch}))];
-  return {skinTones: form.skin ? [{id: '', name: '기본'}, ...SKIN_TONES] : [], heads: list(form.heads), tops: list(form.tops), bottoms: list(form.bottoms),
+  const equipment = Object.fromEntries(SLOTS.map(slot => [slot, form.accessoryMask
+    ? [{id: '', name: '기본'}, ...ACCESSORIES[slot]] : []]));
+  return {...equipment, skinTones: form.skin ? [{id: '', name: '기본'}, ...SKIN_TONES] : [], heads: list(form.heads), tops: list(form.tops), bottoms: list(form.bottoms),
     rhythms: entry.rhythms.map(({id, name}) => ({id, name})), hands: HANDS, heights: HEIGHTS, colors};
 }
 
@@ -76,7 +79,7 @@ export function validRecipe(recipe, forms) {
   const entry = forms.get(recipe?.form);
   if (!entry) return false;
   const c = choicesOf(entry), has = (list, id) => list.some(x => x.id === id);
-  return (!recipe.skinTone || has(c.skinTones, recipe.skinTone)) && has(c.tops, recipe.top) && has(c.bottoms, recipe.bottom) && has(c.rhythms, recipe.rhythm) &&
+  return SLOTS.every(slot => !recipe[slot] || has(c[slot], recipe[slot])) && (!recipe.skinTone || has(c.skinTones, recipe.skinTone)) && has(c.tops, recipe.top) && has(c.bottoms, recipe.bottom) && has(c.rhythms, recipe.rhythm) &&
     has(c.hands, recipe.hand) && has(c.heights, recipe.height) && (!c.heads.length || has(c.heads, recipe.head)) &&
     [recipe.topColor, recipe.bottomColor].every(id => !id || has(c.colors, id)) &&
     typeof recipe.name === 'string' && recipe.name.trim().length > 0;
@@ -94,12 +97,13 @@ export function recipeData(recipe, forms) {
   return {name: recipe.name.trim().slice(0, 8), status: 'custom', custom: true, form: recipe.form, head: recipe.head,
     hand: recipe.hand, heightM: HEIGHTS.find(h => h.id === recipe.height).heightM,
     ...structuredClone(rhythm.timing), wardrobe,
+    ...(SLOTS.some(slot => recipe[slot]) ? {equipment: selectedAccessories(recipe)} : {}),
     ...(recipe.topColor || recipe.bottomColor || recipe.skinTone ? {colors: {...(recipe.skinTone ? {skin: recipe.skinTone} : {}), top: recipe.topColor || undefined, bottom: recipe.bottomColor || undefined}} : {})};
 }
 
 // Share codes: the recipe as compact JSON in base64url (UTF-8 safe for Korean names).
 const SHORT = {form: 'f', head: 'h', top: 't', bottom: 'b', topColor: 'tc', bottomColor: 'bc', skinTone: 'st', hand: 's', rhythm: 'r',
-  height: 'k', name: 'n'};
+  height: 'k', name: 'n', wristband: 'wb', headband: 'hb', shoes: 'sh'};
 export function encodeRecipe(recipe) {
   const compact = Object.fromEntries(Object.entries(SHORT).filter(([k]) => recipe[k] !== undefined).map(([k, s]) => [s, recipe[k]]));
   const bytes = new TextEncoder().encode(JSON.stringify({v: RECIPE_VERSION, ...compact}));
