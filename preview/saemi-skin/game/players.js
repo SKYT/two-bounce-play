@@ -1,7 +1,7 @@
 // Players are data: game/players/index.json lists them, game/players/<id>/player.json describes each one.
 // Adding a player or an outfit never needs a code change.
-import {asset} from './version.js?v=0a9743a';
-import {composeOutfit, prefetchParts} from './compose.js?v=0a9743a';
+import {asset} from './version.js?v=46f2097';
+import {composeOutfit, prefetchParts} from './compose.js?v=46f2097';
 
 const home = new URL('./players/', import.meta.url);
 const forms = new URL('./forms/', import.meta.url);
@@ -101,7 +101,7 @@ export function addMannequinTrials(roster) {
     const form = base.composed, id = base.id + '-mannequin';
     const costume = {id: 'gray', name: '회색 마네킹', mannequin: true, head: base.head, colors: {skin: 'gray'}};
     roster.set(id, {...base, id, name: base.name + ' 마네킹', mannequinTrial: false, mannequin: true,
-      hands: form.rig.hands, shotRig: null, handPose: null, wardrobe: null, costumes: [costume]});
+      hands: form.skin.court?.hands ?? form.rig.hands, shotRig: null, handPose: null, wardrobe: null, costumes: [costume]});
   }
 }
 

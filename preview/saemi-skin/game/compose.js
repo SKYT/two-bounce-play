@@ -5,10 +5,10 @@
 // The pure functions work on {width, height, data} RGBA images so Node tests can compare them with
 // scripts/compose-mannequin.py pixel for pixel. Only composeOutfit() touches the DOM.
 
-import {wearAccessories, loadPlacement, SLOTS} from './accessories.js?v=0a9743a';
-import {asset} from './version.js?v=0a9743a';
-import {tintSkin} from './skin.js?v=0a9743a';
-import {recolor} from './recolor.js?v=0a9743a';
+import {wearAccessories, loadPlacement, SLOTS} from './accessories.js?v=46f2097';
+import {asset} from './version.js?v=46f2097';
+import {tintSkin} from './skin.js?v=46f2097';
+import {recolor} from './recolor.js?v=46f2097';
 
 // Patch alpha: 0 keeps the pixel underneath, 128 clears it, 255 replaces it.
 export function applyPatch(base, part) {
@@ -274,7 +274,7 @@ export async function fittingSprite(form, tone, equipment) {
 // After a form player is shown, fetch the rest of their wardrobe in the background so switching is instant.
 export function prefetchParts(form, outfits, pose) {
   const later = globalThis.requestIdleCallback || (fn => setTimeout(fn, 300));
-  later(() => outfits.forEach(outfit => partsFor(form, outfit, pose).catch(() => {})));
+  later(() => outfits.filter(outfit => !(outfit.mannequin && form.skin?.court)).forEach(outfit => partsFor(form, outfit, pose).catch(() => {})));
 }
 
 // A composed outfit holds a 1024² sheet (4 MB) and more: the creator makes a new one at every head, garment and
@@ -299,7 +299,14 @@ export async function composeOutfit(form, outfit, pose) {
   const key = form.base.href + '|' + (outfit.mannequin ? 'mannequin' : 'wardrobe') + '|' + outfit.top + '|' + outfit.bottom + '|' + (outfit.head ?? '') + '|' +
     (outfit.colors?.skin ?? '') + '|' + (outfit.colors?.top ?? '') + '|' + (outfit.colors?.bottom ?? '') + '|' + SLOTS.map(slot => outfit.equipment?.[slot] || '').join(',') + '|' + (pose?.sheet.href ?? '') + '|' + (pose?.grip.href ?? '');
   return cached(outfitCache, key, () => (async () => {
-      const built = buildOutfit(await partsFor(form, outfit, pose), outfit);
+      const court = outfit.mannequin && form.skin?.court;
+      let built;
+      if (court) {
+        const [sheet, fingers] = await Promise.all([court.sheet, court.grip].map(path => decodeOnce(asset(path, form.base))));
+        built = {sheet, grip: maskSheet(sheet, fingers, 1), motion: null, cellSize: sheet.width / form.rig.columns};
+      } else {
+        built = buildOutfit(await partsFor(form, outfit, pose), outfit);
+      }
       const sheet = toCanvas(built.sheet);
       let url; // PNG encoding is slow: only when a portrait actually needs this outfit as an image URL
       return {sheet, motion: built.motion && toCanvas(built.motion), grip: built.grip && toCanvas(built.grip),
