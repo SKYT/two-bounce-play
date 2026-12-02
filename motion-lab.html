@@ -201,7 +201,7 @@ function skeleton(f,s,m,anchor,holding){
  const thigh=24*k,shin=23*k,upper=25*k,fore=26*k;
  const step=holding?0:m.walk*12,nearF=local(6+step,Math.min(0,-Math.max(0,m.walk)*5)),farF=local(-7-step,Math.min(0,-Math.max(0,-m.walk)*5));
  const nearLeg=limb(plus(hips,V(face*5*k,0)),nearF,thigh,shin,face),farLeg=limb(plus(hips,V(-face*5*k,-1*k)),farF,thigh,shin,face);
- const r=f.ball.diameter*.5,shootTarget=holding?V(anchor.x-face*r*.22,anchor.y+r*.52):anchor,guideTarget=holding?V(anchor.x+face*r*.55,anchor.y+r*.20):local(12,-52+m.crouch-m.extension*10);
+ const r=f.ball.diameter*.5,shootTarget=holding?V(anchor.x-face*r*.22,anchor.y+r*.85):V(anchor.x-face*r*.22*m.extension,anchor.y+r*.85*m.extension),guideTarget=holding?V(anchor.x-face*r*.80,anchor.y+r*.40):local(12,-52+m.crouch-m.extension*10);
  const nearArm=limb(nearS,shootTarget,upper,fore,-face),farArm=limb(farS,guideTarget,upper,fore,face);
  return {hips,chest,neck,head,nearLeg,farLeg,nearArm,farArm,k,face,torso,holding,anchor,maxError:Math.max(nearArm.error,farArm.error)/k};
 }
@@ -245,12 +245,12 @@ function motionTests(specs,s0){
  ok(length(sub(start.feet,g.shot.special.dir.p))<1e-8,'takeoff start');ok(length(sub(at.feet,g.shot.special.feet))<1e-8,'fade release position');ok(motionSample(g,held+land,s,base).lift<1e-6,'landing zero');
  const cfg={shot:base,mannequin:true},f=motionFrame({game:g,now:held+spec.releaseMs-.0001,scene:s,rules,actor,reduced:true,config:cfg}),d=motionFrame({game:g,now:held+spec.releaseMs,scene:s,rules,actor,reduced:true,config:cfg});
  const delta=length(sub(f.ball,d.ball));ok(delta<.01,'detach continuity '+delta);
- let max=0;for(let t=0;t<=spec.releaseMs;t+=5){const frame=motionFrame({game:g,now:held+t,scene:s,rules,actor,reduced:true,config:cfg});max=Math.max(max,frame.joints.maxError);ok(Number.isFinite(frame.joints.nearArm.end.x),'IK finite');}
+ let max=0,checked=0;for(const mode of ['normal','high','fade']){const c={...base,mode},v=newMatch(),config={shot:c,mannequin:true};charge(v,0);const h=v.band.center*rules.chargeMs;function visit(t){const frame=motionFrame({game:v,now:t,scene:s,rules,actor,reduced:true,config});ok(Number.isFinite(frame.joints.nearArm.end.x),'IK finite');if(frame.grip){max=Math.max(max,frame.joints.maxError);checked++;}}for(let t=0;t<h;t+=2)visit(t);releaseIntegrated(v,h,s,c,()=>.5);for(let t=0;t<spec.releaseMs;t+=2)visit(h+t);}ok(max<.01,'grip reach '+spec.name+' '+max);
  const e=newMatch();charge(e,0);releaseIntegrated(e,held,s,{...base,mode:'high',wall:true,wallH:4.5,wallD:.35},()=>.5);ok(e.shot.special.block,'early block');
  const when=held+spec.releaseMs+rules.flightMs*e.shot.special.block.t+.00001;const before=motionSample(e,when,s,base);advanceIntegrated(e,when,s);const after=motionSample(e,when,s,base);ok(Math.abs(before.lift-after.lift)<.001,'block landing continuity');ok(length(sub(before.feet,after.feet))<.001,'block feet continuity');
  const end=motionSample(e,when+rules.missBounceMs,s,base);ok(length(sub(end.feet,world(e.shot.end,s)))<1e-6,'recovery endpoint');
  const joint=limb(V(0,0),V(3,4),3,4,1);ok(Math.abs(length(sub(joint.elbow,joint.origin))-3)<1e-8&&Math.abs(length(sub(joint.end,joint.elbow))-4)<1e-8,'bone length');
- out.push({name:spec.name,detachErrorPx:delta,maximumArmReachErrorRigPx:max,blockContinuous:true,landing:true});
+ out.push({name:spec.name,detachErrorPx:delta,maximumArmReachErrorRigPx:max,gripSamples:checked,blockContinuous:true,landing:true});
  }return out;
 }
 
@@ -464,5 +464,5 @@ $('player').onchange=select;$('visual').onchange=select;$('speed').onchange=()=>
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{mode=b.dataset.mode;sync();table();draw(true);};
 $('preset').onclick=()=>{const a=active;if(!a)return;$('wall').value='yes';$('delay').value='0';$('life').value='1800';$('boost').value='30';$('fade').value='70';a.game=newMatch();a.game.since=a.clock.time(performance.now());const found=testCore([a.scene.player],baseScene)[0];$('wallH').value=Math.round(found.wallH*100);$('wallD').value=Math.round(found.wallD*100);labels();table();update();draw(true);status('자유투 기준 일반 BLOCK / 특수 슛 통과 프리셋');};
 $('compare').onclick=()=>{const a=active;if(!a)return;comparison={saved:structuredClone(a.game),initial:structuredClone(a.game),spot:{...a.game.spot},mode,i:0};actual={};mode='normal';sync();launchIdeal();};
-try{roster=await loadRoster();for(const id of ['saemi','lara'])if(roster.has(id))$('player').add(new Option(roster.get(id).name,id));if(!$('player').options.length)throw Error('테스트 선수 없음');const specs=[...$('player').options].map(o=>roster.get(o.value));const results=testCore(specs,baseScene),mt=motionTests(specs,baseScene);$('tests').textContent=results.map(x=>'PASS · '+x.name+' · 기존 슛 동일 / 블록 / 두 바운드 / 수비 지연 / 3회 실패').concat(mt.map(x=>'PASS · '+x.name+' · 릴리즈 오차 '+x.detachErrorPx.toFixed(4)+'px / 착지 / 블록 연속성 / 관절 길이 · 최대 팔 도달 부족 '+x.maximumArmReachErrorRigPx.toFixed(2)+' rig px')).join('\n');labels();await select();if(active)$('preset').click();}catch(e){status('초기화 실패: '+e.message);}
+try{roster=await loadRoster();for(const id of ['saemi','lara'])if(roster.has(id))$('player').add(new Option(roster.get(id).name,id));if(!$('player').options.length)throw Error('테스트 선수 없음');const specs=[...$('player').options].map(o=>roster.get(o.value));const results=testCore(specs,baseScene),mt=motionTests(specs,baseScene);$('tests').textContent=results.map(x=>'PASS · '+x.name+' · 기존 슛 동일 / 블록 / 두 바운드 / 수비 지연 / 3회 실패').concat(mt.map(x=>'PASS · '+x.name+' · 릴리즈 오차 '+x.detachErrorPx.toFixed(4)+'px / 착지 / 블록 연속성 / 관절 길이 · 그립 '+x.gripSamples+'샘플 / 최대 도달 부족 '+x.maximumArmReachErrorRigPx.toFixed(2)+' rig px')).join('\n');labels();await select();if(active)$('preset').click();}catch(e){status('초기화 실패: '+e.message);}
 </script></body></html>
