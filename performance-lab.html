@@ -1,0 +1,252 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Two Bounce · Performance Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#101820;--card:#192731;--line:#364957;--muted:#a6b8c5;--mint:#81e1b6}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#edf5f7;font:14px system-ui,sans-serif}main{max-width:980px;margin:auto;padding:16px}h1{font-size:25px;margin:4px 0}h2{font-size:17px;margin:0 0 12px}p{line-height:1.55}.muted,small{color:var(--muted)}.tag{font-size:11px;color:var(--mint);letter-spacing:2px;font-weight:800}.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}label{display:grid;gap:5px;color:var(--muted);font-size:12px}select,button{font:inherit;border:1px solid var(--line);border-radius:9px;padding:11px;background:#10212b;color:#eef6f7;min-width:0}button{cursor:pointer;touch-action:manipulation}button.primary{background:var(--mint);color:#102720;font-weight:750;border-color:transparent}button:disabled{opacity:.45;cursor:default}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1}canvas{display:block;width:100%;max-width:400px;aspect-ratio:4/5;margin:auto;border-radius:9px;background:#216563}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.stat{padding:10px;border:1px solid var(--line);border-radius:8px}.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.stat small{font-size:11px}.tableWrap{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}progress{width:100%;accent-color:var(--mint)}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px ui-monospace,monospace;color:#bbd3df}.status{min-height:42px;color:var(--mint);line-height:1.5}a{color:var(--mint)}@media(max-width:650px){.grid{grid-template-columns:1fr}main{padding:10px}canvas{max-width:300px}.panel{padding:11px}}
+</style></head><body><main><div class="tag">TWO BOUNCE / ENGINE LAB 01</div><h1>엔진 성능 측정실</h1><p class="muted">실제 공개 게임 엔진 A/B 비교 · 동일 캐릭터 / 코트 / 슛 타임라인<br>기준: 공개 커밋 c8ac898 · 게임 모듈 28d8d0e. 비공개 PR #21과는 별도 버전입니다.</p>
+<div class="grid"><section class="panel"><canvas id="view" width="400" height="500"></canvas><p id="status" class="status" role="status">엔진 초기화 중</p><progress id="progress" max="1" value="0"></progress></section>
+<section class="panel"><h2>01 · 렌더링 A/B</h2><div class="controls">
+<label>선수<select id="player"></select></label><label>측정 시간 (각 모드)<select id="seconds"><option value="8">8초</option><option value="15" selected>15초</option><option value="30">30초</option></select></label>
+<label>개선안 해상도 상한<select id="cap"><option value="1">1배</option><option value="2" selected>2배</option><option value="3">3배</option><option value="4">4배 (동일 상한)</option></select></label><label>코트 캐싱<select id="courtCache"><option value="on">켜기</option><option value="off">끄기</option></select></label>
+<label>측정 순서<select id="order"><option value="ab">기존 → 개선</option><option value="ba">개선 → 기존</option></select></label><label>장면<select id="scenario"><option value="replay">자동 슛 + 바운드</option><option value="idle">대기 화면</option></select></label></div>
+<div class="actions"><button class="primary" id="run" disabled> A/B 측정 시작 </button><button id="stop" disabled>중단</button></div>
+<p class="muted">각 모드 1초 워밍업 후 측정. 브라우저의 실제 표시 주기에 따라 rAF를 수집하며 화면을 벗어나면 중단합니다. 별도의 FPS 제한은 아직 적용하지 않았습니다.</p>
+<div class="stats"><div class="stat"><small>실시간 rAF FPS</small><b id="fps">—</b></div><div class="stat"><small>평균 draw CPU ms</small><b id="draw">—</b></div><div class="stat"><small>캔버스 픽셀</small><b id="pixels">—</b></div><div class="stat"><small>JS 힙 (지원 시)</small><b id="heap">—</b></div></div></section></div>
+<section class="panel"><h2>렌더링 결과</h2><div class="tableWrap"><table><thead><tr><th>항목</th><th>기존 A</th><th>개선 B</th></tr></thead><tbody id="results"><tr><td colspan="3">측정 전</td></tr></tbody></table></div><p id="summary" class="muted">A/B를 두 번 실행하여 순서에 따른 발열과 캐시 영향을 확인하세요.</p></section>
+<section class="panel"><h2>02 · 실제 의상 합성 측정</h2><div class="controls"><label>합성 선수<select id="outfitPlayer"></select></label><label>고유 의상 수 상한<select id="count"><option value="4">4</option><option value="8" selected>8</option><option value="12">12</option><option value="16">16</option></select></label><label>합성 경로<select id="portrait"><option value="atlas">시트 + 손 레이어만</option><option value="png">PNG Object URL까지 (썸네일 경로)</option></select></label><label>반복 방식<select id="repeat"><option value="2">같은 순서 2회</option><option value="3">같은 순서 3회</option></select></label></div><div class="actions"><button class="primary" id="outfitRun" disabled>의상 합성 측정</button></div><p class="muted">첫 순회는 최초 접근 또는 기존 캐시 재사용, 다음 순회는 동일 의상 재요청. 완전한 콜드 테스트는 페이지 새로고침 후 실행하세요. 픽셀 메모리는 생성된 Canvas 크기 합산 추정이며 실제 WebView 총 메모리가 아닙니다.</p><div class="tableWrap"><table><thead><tr><th>회차</th><th>의상 수</th><th>평균 ms</th><th>P95 ms</th><th>출력 최대 MiB</th><th>LRU 추정 MiB</th></tr></thead><tbody id="outfitResults"><tr><td colspan="6">측정 전</td></tr></tbody></table></div></section>
+<section class="panel"><h2>측정 환경 / 결과 공유</h2><pre id="env"></pre><div class="actions"><button id="copy" disabled>결과 JSON 복사</button><button id="save" disabled>JSON 저장</button><button id="reset">초기화 (새로고침)</button></div><p class="muted">draw 시간은 CPU 명령 제출 시간, rAF 간격은 화면 갱신의 대리 지표입니다. GPU 완료 시간, 전력 및 WebView 프로세스 메모리는 별도 실측해야 합니다. 실제 토스 앱 내 측정이 아니라 현재 브라우저에서의 측정입니다.</p></section><p><a href="./">기존 게임</a> · <a href="./shot-lab.html">특수 슛 실험실</a></p></main>
+<script type="module">
+import {createRenderer as createBaseline} from './game/render.js?v=28d8d0e';
+import {loadPlayer} from './game/player-renderer.js?v=28d8d0e';
+import {createBallSprite} from './game/art/ball.js?v=28d8d0e';
+import {drawCourt} from './game/art/court.js?v=28d8d0e';
+import {createHoopLayer} from './game/art/hoop.js?v=28d8d0e';
+import {layoutFrame,COURT_SIZE} from './game/frame.js?v=28d8d0e';
+import {scene as baseScene,rules} from './game/defaults.js?v=28d8d0e';
+import {loadRoster,costumesOf,outfitArt} from './game/players.js?v=28d8d0e';
+import {composeOutfit,OUTFITS_KEPT} from './game/compose.js?v=28d8d0e';
+import {newMatch,charge,release,advance} from './game/match.js?v=28d8d0e';
+
+
+
+
+
+
+
+
+const {width, height} = COURT_SIZE;
+
+function shadow(ctx, x, y, rx, alpha) {
+  if (alpha <= 0 || rx <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = '#061615';
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, rx*.34, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function gauge(ctx, feet, band, power) {
+  const x = feet.x > 320 ? feet.x-34 : feet.x+26, y = feet.y-80;
+  ctx.fillStyle = '#123a39';
+  ctx.fillRect(x,y,14,74);
+  ctx.fillStyle = '#99f1aa';
+  ctx.fillRect(x,y+74*(1-band.high),14,74*(band.high-band.low));
+  const level = y+74*(1-power);
+  ctx.strokeStyle = 'white';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x-3,level);
+  ctx.lineTo(x+17,level);
+  ctx.stroke();
+}
+
+function drawGoal(ctx, rim, age, perfect, reduced) {
+  const t = age/570;
+  if (t >= 1) return;
+  ctx.save();
+  if (!reduced && t > .30) {
+    ctx.save();
+    ctx.globalAlpha = .62*(1-t);
+    ctx.strokeStyle = '#ffe375';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(rim.x,rim.y,16+42*t,0,Math.PI*2);
+    ctx.stroke();
+    for (let i=0; i<20; i++) {
+      const a = i*Math.PI/10, r = 18+t*(i%2 ? 56 : 38);
+      ctx.fillStyle = i%2 ? '#fff4ce' : '#ffc158';
+      ctx.beginPath();
+      ctx.arc(rim.x+Math.cos(a)*r,rim.y+Math.sin(a)*r,3,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 26px system-ui';
+  ctx.fillStyle = '#fff4ce';
+  ctx.fillText(perfect ? 'PERFECT' : '골!',rim.x,rim.y-32);
+  ctx.restore();
+}
+
+async function createCandidate(canvas, scene, rules, cap, cacheEnabled) {
+  const ctx = canvas.getContext('2d');
+  const actor = await loadPlayer(scene.player);
+  const ball = createBallSprite(scene.ball);
+  const drawHoop = createHoopLayer(width,height);
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  canvas.style.backgroundColor = scene.court.floor;
+  // Left-handed players use the right-handed art mirrored together with the whole court (hoop on the left).
+  // A mirrored right-hander is a left-hander, so no extra sprites are needed. Text is drawn unmirrored.
+  const mirror = scene.player.hand === 'left';
+
+  const layer=document.createElement('canvas'); let key='';
+  return function draw(game, now) {
+    const reduced = motion.matches;
+    const f = layoutFrame({game, now, scene, rules, actor, reduced});
+    const res = Math.max(1,Math.min(cap,Math.ceil(canvas.clientWidth*(window.devicePixelRatio||1)/width)));
+    if (canvas.width !== width*res || canvas.height !== height*res) {
+      canvas.width = width*res;
+      canvas.height = height*res;
+    }
+    ctx.setTransform(res,0,0,res,0,0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0,0,width,height);
+    if (f.shake) ctx.translate(f.shake.x,f.shake.y);
+    if (mirror) ctx.transform(-1,0,0,1,width,0);
+    if (!cacheEnabled) drawCourt(ctx,f.view.project,scene.court,scene.hoop.depthM);
+    else {
+      const p=f.view.project(0,0), next=[res,f.view.scale,p.x,p.y].join('|');
+      if (next!==key) {
+        if(layer.width!==width*res||layer.height!==height*res){layer.width=width*res;layer.height=height*res;}
+        const pen=layer.getContext('2d'); pen.setTransform(res,0,0,res,0,0);
+        pen.clearRect(0,0,width,height); drawCourt(pen,f.view.project,scene.court,scene.hoop.depthM); key=next;
+      }
+      ctx.drawImage(layer,0,0,width,height);
+    }
+    if (f.glow) {
+      const g = ctx.createRadialGradient(f.glow.x,f.glow.y,0,f.glow.x,f.glow.y,f.glow.r);
+      g.addColorStop(0,`rgba(255,214,140,${f.glow.alpha})`);
+      g.addColorStop(1,'rgba(255,214,140,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(f.glow.x-f.glow.r,f.glow.y-f.glow.r,f.glow.r*2,f.glow.r*2);
+    }
+    ctx.save();
+    ctx.translate(0,f.rimWobble);
+    drawHoop(ctx,f.view,scene,f.goal.age,reduced);
+    ctx.restore();
+    if (f.ripple) {
+      ctx.save();
+      ctx.globalAlpha = f.ripple.alpha;
+      ctx.strokeStyle = '#fff0c4';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(f.ripple.x,f.ripple.y,f.ripple.rx,f.ripple.ry,0,0,Math.PI*2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (const s of f.shadows) shadow(ctx,s.x,s.y,s.rx,s.alpha);
+    for (const d of f.dust) {
+      ctx.save();
+      ctx.globalAlpha = d.alpha;
+      ctx.fillStyle = '#ece6d2';
+      ctx.beginPath();
+      ctx.ellipse(d.x,d.y,d.r,d.r*.55,0,0,Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    }
+    for (const ghost of f.ghosts) {
+      ctx.save();
+      ctx.globalAlpha = ghost.alpha;
+      actor.draw(ctx,f.feet,f.face,f.scale,ghost.pose);
+      ctx.restore();
+    }
+    actor.draw(ctx,f.feet,f.face,f.scale,f.pose);
+    const {x, y, diameter, spin} = f.ball;
+    if (spin) {
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(spin);
+      ctx.drawImage(ball,-diameter/2,-diameter/2,diameter,diameter);
+      ctx.restore();
+    } else {
+      ctx.drawImage(ball,x-diameter/2,y-diameter/2,diameter,diameter);
+    }
+    if (f.grip) actor.drawGrip(ctx,f.feet,f.face,f.scale,f.pose);
+    if (f.netInFront) drawHoop(ctx,f.view,scene,f.goal.age,reduced,true);
+    if (f.gauge) gauge(ctx,f.feet,f.gauge.band,f.gauge.power);
+    if (mirror) ctx.transform(-1,0,0,1,width,0);
+    drawGoal(ctx,mirror ? {...f.rim, x: width-f.rim.x} : f.rim,f.goal.age,f.goal.perfect,reduced);
+  };
+}
+
+const $=id=>document.getElementById(id), canvas=$('view'), MiB=1048576;
+const env={baseline:'c8ac898 / 28d8d0e',userAgent:navigator.userAgent,dpr:devicePixelRatio,viewport:[innerWidth,innerHeight],cores:navigator.hardwareConcurrency??null,deviceMemoryGB:navigator.deviceMemory??null,offscreen:typeof OffscreenCanvas!=='undefined',reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,jsHeapAvailable:!!performance.memory};
+$('env').textContent=JSON.stringify(env,null,2);
+const report={version:1,env,render:null,outfits:null};let roster,busy=false,cancelled=false;
+const status=s=>$('status').textContent=s;
+const fmt=(n,d=2)=>Number.isFinite(n)?n.toFixed(d):'—';
+const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
+const pct=(a,p)=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.max(0,Math.ceil(b.length*p)-1))]};
+const heap=()=>performance.memory?performance.memory.usedJSHeapSize/MiB:null;
+const raf=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+function lock(on){busy=on;for(const id of ['run','outfitRun','player','seconds','cap','courtCache','order','scenario','outfitPlayer','count','portrait','repeat'])$(id).disabled=on;$('stop').disabled=!on;}
+function check(){if(cancelled||document.hidden)throw Error('측정 중단 (화면 전환 또는 사용자 요청)');}
+function done(){lock(false);$('copy').disabled=$('save').disabled=!(report.render||report.outfits);}
+$('stop').onclick=()=>{cancelled=true;status('중단 요청됨');};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&busy)cancelled=true;});
+function randomSeed(){let s=18451;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};}
+// Produce exactly the same rule trace for A and B, independent of rendering FPS.
+function trace(releaseMs, duration, idle){
+ const step=1000/120,rand=randomSeed(),frames=[];let g=newMatch(),next=450;
+ for(let i=0;i<=Math.ceil(duration/step)+1;i++){let t=i*step;
+   if(!idle){
+     if(g.phase==='over'){g=newMatch();g.since=t;next=t+450;}
+     if(g.phase==='ready'&&t>=next){charge(g,t);next=t+Math.round(g.band.center*rules.chargeMs);}
+     if(g.phase==='hold'&&t>=next){release(g,t,rand);next=Infinity;}
+     const e=advance(g,t,releaseMs);if(e==='secondBounce'||e==='freeThrow'||e==='ready')next=t+450;
+   }
+   frames.push({...g,spot:{...g.spot},band:{...g.band},shot:g.shot?{...g.shot,end:{...g.shot.end}}:null});
+ }
+ return t=>{let i=Math.min(frames.length-1,Math.max(0,Math.floor(t/step)));return [frames[i],i*step];};
+}
+async function mode(label,draw,lookup,ms,base){
+ check();status(label+' · 워밍업');let t=await raf(),start=t;
+ while(t-start<1000){check();const [g,n]=lookup(t-start);draw(g,n);t=await raf();}
+ check();t=await raf();start=t;let last=t, costs=[],gaps=[],firstHeap=heap(),lastUI=t;const pixels=()=>canvas.width*canvas.height;
+ while(t-start<ms){check();const [g,n]=lookup(t-start);let x=performance.now();draw(g,n);costs.push(performance.now()-x);if(t>last)gaps.push(t-last);last=t;
+   if(t-lastUI>300){$('fps').textContent=fmt(1000/avg(gaps),1);$('draw').textContent=fmt(avg(costs));$('pixels').textContent=pixels().toLocaleString();$('heap').textContent=fmt(heap(),1);$('progress').value=base+(t-start)/ms/2;lastUI=t;status(label+' · '+fmt((t-start)/1000,1)+'초');}
+   t=await raf();
+ }
+ const elapsed=last-start,refInterval=pct(gaps,.1);
+ return {label,frames:costs.length,elapsedMs:elapsed,fps:elapsed>0?gaps.length*1000/elapsed:0,frameP95:pct(gaps,.95),frameMedian:pct(gaps,.5),drawMean:avg(costs),drawP95:pct(costs,.95),over16:gaps.filter(v=>v>16.7).length,over33:gaps.filter(v=>v>33.4).length,relativeSlow:gaps.filter(v=>v>refInterval*1.5).length,refInterval,width:canvas.width,height:canvas.height,pixels:pixels(),bufferMiB:pixels()*4/MiB,heapStart:firstHeap,heapEnd:heap()};
+}
+const fields=[['rAF FPS','fps',1],['프레임 간격 P95 ms','frameP95',2],['draw 평균 ms','drawMean',2],['draw P95 ms','drawP95',2],['33.4ms 초과 프레임','over33',0],['측정 프레임 수','frames',0],['캔버스 해상도','size',0],['RGBA 단일 버퍼 MiB','bufferMiB',2],['JS 힙 종료 MiB','heapEnd',1]];
+function renderTable(a,b){$('results').replaceChildren(...fields.map(([label,k,d])=>{let tr=document.createElement('tr');for(const v of [label,...[a,b].map(x=>k==='size'?x.width+'×'+x.height:fmt(x[k],d))]){let td=document.createElement('td');td.textContent=v;tr.append(td);}return tr;}));$('summary').textContent='B 대비 A: 캔버스 픽셀 감소 '+fmt((1-b.pixels/a.pixels)*100,1)+'%, draw 평균 시간 감소 '+fmt(a.drawMean>0?(1-b.drawMean/a.drawMean)*100:0,1)+'%. 음수는 악화. B의 코트 캐시 추가 버퍼는 단일 캔버스 표에 포함하지 않음.';}
+$('run').onclick=async()=>{if(busy)return;lock(true);cancelled=false;$('progress').value=0;try{
+ const spec=roster.get($('player').value),costume=costumesOf(spec)[0],ms=Number($('seconds').value)*1000,cap=Number($('cap').value),cached=$('courtCache').value==='on',idle=$('scenario').value==='idle',order=$('order').value;status('실제 선수 리소스 로딩');
+ const art=await outfitArt(spec,costume.id);check();const scene={...baseScene,player:{...spec,...art}};
+ const [a,b]=await Promise.all([createBaseline(canvas,scene,rules),createCandidate(canvas,scene,rules,cap,cached)]);check();
+ const lookup=trace(spec.releaseMs,ms+2000,idle);const modes=order==='ab'?[['A · 기존',a],['B · 개선',b]]:[['B · 개선',b],['A · 기존',a]];let result={};
+ for(let i=0;i<modes.length;i++){const [label,fn]=modes[i];result[label[0]]=await mode(label,fn,lookup,ms,i/2);}
+ report.render={player:spec.id,costume:costume.id,cap,cached,idle,order,ms,cssWidth:canvas.clientWidth,...result};renderTable(result.A,result.B);$('progress').value=1;status('A/B 측정 완료');
+ }catch(e){status(String(e.message||e));}finally{done();}};
+const bytes=art=>[art.sheet,art.grip,art.motion].reduce((s,c)=>s+(c?c.width*c.height*4:0),0);
+$('outfitRun').onclick=async()=>{if(busy)return;lock(true);cancelled=false;$('progress').value=0;try{
+ const spec=roster.get($('outfitPlayer').value),list=costumesOf(spec).slice(0,Number($('count').value)),reps=Number($('repeat').value),png=$('portrait').value==='png',lru=new Map(),rows=[];
+ if(!spec.composed||!list.length)throw Error('합성형 선수 없음');
+ $('outfitResults').replaceChildren();
+ for(let r=0;r<reps;r++){let times=[],max=0;
+   for(let i=0;i<list.length;i++){check();await raf();check();const outfit=list[i],start=performance.now();const art=await composeOutfit(spec.composed,outfit);if(png)await art.url;times.push(performance.now()-start);check();const n=bytes(art);max=Math.max(max,n);lru.delete(outfit.id);lru.set(outfit.id,n);while(lru.size>OUTFITS_KEPT)lru.delete(lru.keys().next().value);$('progress').value=(r*list.length+i+1)/(reps*list.length);status('의상 합성 '+(r+1)+'회차 · '+(i+1)+'/'+list.length);}
+   const row={pass:r+1,count:list.length,mean:avg(times),p95:pct(times,.95),maxOutputMiB:max/MiB,estimatedTrackedLRUMiB:[...lru.values()].reduce((a,b)=>a+b,0)/MiB,heap:heap(),times};rows.push(row);
+   const tr=document.createElement('tr');for(const v of [row.pass,row.count,fmt(row.mean),fmt(row.p95),fmt(row.maxOutputMiB),fmt(row.estimatedTrackedLRUMiB)]){const td=document.createElement('td');td.textContent=v;tr.append(td);}$('outfitResults').append(tr);
+ }
+ report.outfits={player:spec.id,mode:png?'png':'atlas',cacheLimit:OUTFITS_KEPT,rows};status('의상 합성 측정 완료');
+ }catch(e){status(String(e.message||e));}finally{done();}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(report,null,2));status('결과 JSON 복사 완료');}catch{status('복사 미지원 · JSON 저장을 이용하세요');}};
+$('save').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='two-bounce-perf.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+$('reset').onclick=()=>location.reload();
+try{roster=await loadRoster();for(const [id,s] of roster){$('player').add(new Option(s.name,id));if(s.composed)$('outfitPlayer').add(new Option(s.name,id));}
+ if(roster.has('saemi'))$('player').value='saemi';if([...$('outfitPlayer').options].some(o=>o.value==='saemi'))$('outfitPlayer').value='saemi';
+ $('run').disabled=false;$('outfitRun').disabled=!$('outfitPlayer').options.length;status('준비 완료 · A/B 또는 의상 합성 측정 시작');
+}catch(e){status('초기화 실패: '+String(e.message||e));}
+</script></body></html>
