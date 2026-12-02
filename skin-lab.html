@@ -1,0 +1,536 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Two Bounce · Skin Fitting Lab</title><style>
+:root{color-scheme:dark;--bg:#101820;--card:#192731;--line:#364957;--muted:#a6b8c5;--mint:#81e1b6}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#edf5f7;font:14px system-ui,sans-serif}main{max-width:980px;margin:auto;padding:16px}h1{font-size:25px;margin:4px 0}h2{font-size:17px;margin:0 0 12px}p{line-height:1.55}.muted,small{color:var(--muted)}.tag{font-size:11px;color:var(--mint);letter-spacing:2px;font-weight:800}.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}label{display:grid;gap:5px;color:var(--muted);font-size:12px}select,button{font:inherit;border:1px solid var(--line);border-radius:9px;padding:11px;background:#10212b;color:#eef6f7;min-width:0}button{cursor:pointer;touch-action:manipulation}button.primary{background:var(--mint);color:#102720;font-weight:750;border-color:transparent}button:disabled{opacity:.45;cursor:default}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1}canvas{display:block;width:100%;max-width:400px;aspect-ratio:4/5;margin:auto;border-radius:9px;background:#216563}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.stat{padding:10px;border:1px solid var(--line);border-radius:8px}.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.stat small{font-size:11px}.tableWrap{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}progress{width:100%;accent-color:var(--mint)}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px ui-monospace,monospace;color:#bbd3df}.status{min-height:42px;color:var(--mint);line-height:1.5}a{color:var(--mint)}@media(max-width:650px){.grid{grid-template-columns:1fr}main{padding:10px}canvas{max-width:300px}.panel{padding:11px}}
+
+#shoot{width:100%;min-height:56px;touch-action:none;user-select:none}#view{touch-action:none}.actions{margin-bottom:8px}#events{font-size:12px;white-space:pre-wrap}.score{font-size:18px;font-weight:700}button:disabled{opacity:.45}
+#shoot{width:100%;min-height:58px;touch-action:none;user-select:none}.modes{display:flex;gap:6px;margin:8px 0}.modes button{flex:1;padding:10px 4px}.modes button.on{background:#81e1b6;color:#102720;font-weight:bold}#log{white-space:pre-wrap;min-height:60px}.score{font-size:19px;font-weight:750}input[type=range]{width:100%;accent-color:#81e1b6}#view{max-width:400px;touch-action:none}.panel small{display:block}</style></head><body><main><div class="tag">TWO BOUNCE / ENGINE LAB 06</div><h1>스킨 피팅 실험실</h1><p class="muted">기존 공개 원화의 완성된 포즈 시트를 마네킹 모션의 발·공 접점에 연결합니다. 한 장의 연속 변환으로 몸·의상·머리와 손 마스크를 유지하는 실험이며, 관절별 신규 도트 포즈는 아닙니다.</p>
+<div class="grid"><section class="panel"><canvas id="view" width="400" height="500"></canvas><div id="score" class="score">—</div><div class="modes"><button data-mode="normal" class="on">일반 슛</button><button data-mode="high">높은 타점</button><button data-mode="fade">페이드어웨이</button></div><button id="shoot" class="primary" disabled>누르고 있다가 목표 띠에서 놓기</button><p id="status" role="status" class="status">로딩 중</p><div class="actions"><button id="ideal" disabled>정확한 타이밍 자동 슛</button><button id="reset" disabled>재시작</button><button id="pause" disabled>일시정지</button></div><p id="motionInfo" class="muted">모션: —</p><p id="fitInfo" class="muted">피팅: —</p><pre id="log"></pre></section>
+<section class="panel"><h2>선수 및 수비 설정</h2><div class="controls"><label>선수<select id="player"></select></label><label>캐릭터 표시<select id="visual"><option value="fit">스킨 피팅 (실험)</option><option value="rig">회색 관절 마네킹</option><option value="sprite">기존 도트 (비교)</option></select></label><label>상의<select id="top"></select></label><label>하의<select id="bottom"></select></label><label>헤어 / 얼굴 세트<select id="head"></select></label><label>상의 색<select id="topColor"></select></label><label>하의 색<select id="bottomColor"></select></label><label>수비 마네킹<select id="defender"><option value="yes">표시</option><option value="no">숨김</option></select></label><label>관절 디버그<select id="debug"><option value="no">끄기</option><option value="yes">켜기</option></select></label><label>재생 속도<select id="speed"><option value="1">1배</option><option value="0.5">0.5배</option><option value="0.25">0.25배</option></select></label><label>수비벽<select id="wall"><option value="yes">사용</option><option value="no">미사용</option></select></label><label>벽 높이 <span id="wallHOut"></span><input id="wallH" type="range" min="180" max="450" value="310"></label><label>벽 거리 <span id="wallDOut"></span><input id="wallD" type="range" min="35" max="250" value="55"></label><label>높은 타점 추가 <span id="boostOut"></span><input id="boost" type="range" min="0" max="75" value="30"></label><label>페이드 이동 <span id="fadeOut"></span><input id="fade" type="range" min="0" max="150" value="70"></label><label>벽 등장 지연 <span id="delayOut"></span><input id="delay" type="range" min="0" max="1600" step="50" value="0"></label><label>벽 유지 시간 <span id="lifeOut"></span><input id="life" type="range" min="200" max="3000" step="50" value="1800"></label><label>해상도 상한<select id="cap"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label><label>대기 FPS<select id="idle"><option>15</option><option selected>30</option><option>60</option></select></label></div><div class="actions"><button id="preset" disabled>세 슛 차이 프리셋</button><button id="compare" disabled>동일 위치 3종 비교</button></div><p id="spec" class="muted"></p><div class="stats"><div class="stat"><small>draw FPS</small><b id="fps">—</b></div><div class="stat"><small>draw CPU ms</small><b id="cpu">—</b></div><div class="stat"><small>원본 캐시 MiB</small><b id="raw">—</b></div><div class="stat"><small>합성 캐시 MiB</small><b id="outfits">—</b></div></div></section></div>
+<section class="panel"><h2>동일 조건 비교</h2><div class="tableWrap"><table><thead><tr><th>슛</th><th>릴리즈 높이</th><th>예상 판정</th><th>실제 재생</th></tr></thead><tbody id="results"></tbody></table></div><p class="muted">예상 판정은 목표 중앙 충전 및 고정 난수 기준. 비교 모드는 기록을 저장하지 않고 끝나면 이전 게임 위치/점수로 복원합니다. 수비벽은 폭 1.7m의 실험용 평면입니다.</p></section><section class="panel"><h2>원본 16포즈 / 손 레이어 검사</h2><div class="actions"><button id="audit" disabled>현재 스킨 검사</button></div><p id="auditInfo" class="muted">선택한 스킨의 원본 시트와 손 마스크를 확인합니다.</p><canvas id="atlasView" width="512" height="512" style="width:100%;max-width:512px;image-rendering:pixelated;background:#263744"></canvas></section><section class="panel"><h2>회귀 검사</h2><pre id="tests"></pre><p class="muted">벽 충돌 높이는 기존 화면 투영·손 좌표를 물리 높이로 환산한 값입니다. 공개 저장소의 기존 의상·헤어·색상만 사용합니다. 최신 비공개 스포츠웨어와 피부색 마스크는 이 공개 버전에 없어 포함하지 않았습니다. 전신 변환은 관절별 정확한 변형을 보장하지 않으므로 접점 오차와 왜곡 제한을 표시합니다. 메모리는 캐시 소유 픽셀 추정치입니다.</p></section><p><a href="./motion-lab.html">STEP 5 모션 LAB</a> · <a href="./integrated-lab.html">STEP 4 통합 게임</a> · <a href="./render-lab.html">렌더링 LAB</a> · <a href="./memory-lab.html">메모리 LAB</a> · <a href="./shot-lab.html">측면 슛 LAB</a> · <a href="./">기존 게임</a></p></main><script type="module">
+
+import {loadPlayer} from './game/player-renderer.js?v=28d8d0e';
+import {createBallSprite} from './game/art/ball.js?v=28d8d0e';
+import {drawCourt} from './game/art/court.js?v=28d8d0e';
+import {createHoopLayer} from './game/art/hoop.js?v=28d8d0e';
+import {layoutFrame,COURT_SIZE} from './game/frame.js?v=28d8d0e';
+import {scene as baseScene,rules} from './game/defaults.js?v=28d8d0e';
+import {loadRoster,costumesOf,outfitArt} from './game/players.js?v=28d8d0e';
+import {newMatch,charge,release,advance,cancelCharge} from './game/match.js?v=28d8d0e';
+
+
+import {makeProjection} from './game/projection.js?v=28d8d0e';
+import {buildOutfit} from './game/compose.js?v=28d8d0e';
+function projectionKey(view,scene){const a=view.project(0,0),b=view.project(1,0),c=view.project(0,1);return JSON.stringify([a.x,a.y,b.x,b.y,c.x,c.y,view.lift,view.scale,scene.camera.angle,scene.court,scene.hoop]);}
+function targetFPS(phase,idle){return phase==='over'?0:phase==='ready'?idle:60;}
+function shouldDraw(now,last,phase,previous,idle,force=false){if(force||phase!==previous||!Number.isFinite(last))return true;const fps=targetFPS(phase,idle);return fps>0&&now-last>=1000/fps-1.0;}
+function clock(start){let pausedAt=null,offset=start;return {time(now){return (pausedAt??now)-offset;},pause(now){if(pausedAt===null)pausedAt=now;},resume(now){if(pausedAt!==null){offset+=now-pausedAt;pausedAt=null;}}};}
+function quality(cap,enabled){let bad=0,changes=0;return {get cap(){return cap;},get changes(){return changes;},sample(gaps){if(!enabled||cap<=1||gaps.length<30)return;const s=[...gaps].sort((a,b)=>a-b),p=s[Math.ceil(s.length*.95)-1];bad=p>25?bad+1:0;if(bad>=2){cap--;changes++;bad=0;}}};}
+
+class ByteCache {
+ constructor({budget=Infinity,limit=Infinity,dispose=()=>{}}={}){this.budget=budget;this.limit=limit;this.dispose=dispose;this.entries=new Map();this.bytes=0;this.peak=0;this.hits=0;this.misses=0;this.evictions=0;}
+ async acquire(key,make,size){
+  let e=this.entries.get(key);
+  if(e){this.hits++;this.entries.delete(key);this.entries.set(key,e);}
+  else{
+   this.misses++;e={refs:0,ready:false,bytes:0,value:null,promise:null};
+   this.entries.set(key,e);
+   e.promise=Promise.resolve().then(make).then(v=>{
+    e.value=v;e.bytes=size(v);e.ready=true;this.bytes+=e.bytes;this.peak=Math.max(this.peak,this.bytes);this.trim();return v;
+   }).catch(err=>{if(this.entries.get(key)===e)this.entries.delete(key);throw err;});
+  }
+  e.refs++;
+  try{const value=await e.promise;let released=false;return {value,release:()=>{if(released)return;released=true;e.refs--;this.trim();}};}
+  catch(err){e.refs--;throw err;}
+ }
+ trim(){
+  while(this.bytes>this.budget||this.entries.size>this.limit){
+   const found=[...this.entries].find(([,e])=>e.ready&&!e.refs);
+   if(!found)break;
+   const [k,e]=found;this.entries.delete(k);this.bytes-=e.bytes;this.evictions++;this.dispose(e.value);
+  }
+ }
+ clear(){if([...this.entries.values()].some(e=>e.refs||!e.ready))throw Error('active cache leases');for(const e of this.entries.values())this.dispose(e.value);this.entries.clear();this.bytes=0;}
+ stats(){return {bytes:this.bytes,peak:this.peak,entries:this.entries.size,hits:this.hits,misses:this.misses,evictions:this.evictions};}
+}
+async function decode(url){
+ const res=await fetch(url);if(!res.ok)throw Error('image '+res.status);
+ const b=await createImageBitmap(await res.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
+ let c;try{c=typeof OffscreenCanvas==='function'?new OffscreenCanvas(b.width,b.height):Object.assign(document.createElement('canvas'),{width:b.width,height:b.height});const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(b,0,0);return {width:b.width,height:b.height,data:x.getImageData(0,0,b.width,b.height).data};}finally{b.close();if(c)c.width=c.height=0;}
+}
+const canvasFor=i=>{if(!i)return null;const c=document.createElement('canvas');c.width=i.width;c.height=i.height;c.getContext('2d').putImageData(new ImageData(i.data,i.width,i.height),0,0);return c;};
+const pixels=c=>c?c.width*c.height*4:0;
+function engine(candidate,budget){
+ const urls=new Map();let urlBytes=0,peakUrls=0,revoked=0;
+ const freeURL=v=>{if(v.url&&urls.has(v.url)){URL.revokeObjectURL(v.url);urlBytes-=urls.get(v.url);urls.delete(v.url);revoked++;v.url=null;}};
+ const raw=new ByteCache({budget:candidate?budget:Infinity});
+ const outfits=new ByteCache({budget:candidate?budget:Infinity,limit:candidate?Infinity:16,dispose:v=>{if(candidate)freeURL(v);for(const c of [v.sheet,v.grip,v.motion])if(c)c.width=c.height=0;}});
+ async function make(form,outfit,png){
+  const u=form.urls,head=outfit.head??form.defaultHead;
+  const defs=[['body',u.body],['top',u.tops[outfit.top]],['bottom',u.bottoms[outfit.bottom]],['head',u.heads[head]],['headMask',u.headMasks[head]],['motionMask',u.motionMasks[outfit.top]],['front',u.front],['grip',u.grip]];
+  const loaded=await Promise.allSettled(defs.map(async ([name,url])=>[name,url?await raw.acquire(url.href,()=>decode(url),v=>v.data.byteLength):null]));
+  const holds=loaded.filter(r=>r.status==='fulfilled').map(r=>r.value);
+  let built;try{const err=loaded.find(r=>r.status==='rejected');if(err)throw err.reason;const p=Object.fromEntries(holds.map(([k,v])=>[k,v?.value??null]));
+   const map=(k,v)=>v?{[k]:v}:{};
+   built=buildOutfit({...form,images:{body:p.body,tops:map(outfit.top,p.top),bottoms:map(outfit.bottom,p.bottom),heads:map(head,p.head),headMasks:map(head,p.headMask),motionMasks:map(outfit.top,p.motionMask),front:p.front,grip:p.grip}},outfit);
+  }finally{for(const [,h] of holds)h?.release();}
+  const hashes=null;
+  const v={sheet:canvasFor(built.sheet),grip:canvasFor(built.grip),motion:canvasFor(built.motion),hashes,url:null};
+  if(png)throw Error('atlas only');
+  return v;
+ }
+ return {
+  get:(form,o,png)=>outfits.acquire(JSON.stringify([form.base.href,o.top,o.bottom,o.head??'',o.colors??{},png]),()=>make(form,o,png),v=>pixels(v.sheet)+pixels(v.grip)+pixels(v.motion)),
+  stats:()=>({raw:raw.stats(),outfits:outfits.stats(),urlBytes,peakUrls,urlCount:urls.size,revoked}),
+  clear(){outfits.clear();raw.clear();for(const [url] of urls){URL.revokeObjectURL(url);revoked++;}urls.clear();urlBytes=0;}
+ };
+}
+
+
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t,point=(a,b,t)=>({x:lerp(a.x,b.x,t),y:lerp(a.y,b.y,t)}),dot=(a,b)=>a.x*b.x+a.y*b.y;
+const names={normal:'일반 슛',high:'높은 타점',fade:'페이드어웨이'};
+function world(p,s){const h=s.hoop.depthM,f=s.court.freeThrowDepthM;return {x:(p.x-200)*s.court.widthM/368,y:p.y<=105?(p.y-52)*h/53:p.y<=330?h+(p.y-105)*(f-h)/225:f+(p.y-330)*(s.court.lengthM-f)/148};}
+function logical(p,s){const h=s.hoop.depthM,f=s.court.freeThrowDepthM;return {x:200+p.x*368/s.court.widthM,y:p.y<=h?52+p.y*53/h:p.y<=f?105+(p.y-h)*225/(f-h):330+(p.y-f)*148/(s.court.lengthM-f)};}
+function direction(spot,s){const p=world(spot,s),v={x:p.x,y:p.y-s.hoop.depthM},d=Math.hypot(v.x,v.y);return {p,d,u:d>1e-6?{x:v.x/d,y:v.y/d}:{x:0,y:1}};}
+function shift(p,u,d){return {x:p.x+u.x*d,y:p.y+u.y*d};}
+function jumpFraction(spec,ms){const j=spec.jump,t=clamp((ms-j.startMs)/j.durationMs);return 4*t*(1-t);}
+function poseAt(spec,ms){let cell=spec.poses.flight[0][1];for(const [t,c] of spec.poses.flight){if(ms<t)break;cell=c;}return {cell,lift:spec.jump.peakPixels*jumpFraction(spec,ms)};}
+function wallGeometry(spot,s,c){const {p,d,u}=direction(spot,s),distance=Math.min(c.wallD,Math.max(0,d-.25));return {enabled:c.wall&&d>.5&&distance>.05,p:shift(p,u,-distance),u,v:{x:-u.y,y:u.x},h:c.wallH,half:.85};}
+function geometry(spot,s,c,shot,held){const spec=s.player,dir=direction(spot,s),view=makeProjection(s,spot,400,500),vertical=Math.sqrt(1-s.camera.depth**2),scale=spec.heightM/spec.standingPixels,pose=poseAt(spec,spec.releaseMs),extra=c.mode==='high'?c.boost*jumpFraction(spec,spec.releaseMs):0,back=c.mode==='fade'?c.fade:0,feet=shift(dir.p,dir.u,back),rim=world({x:shot.contact,y:105},s);
+ const screenFeet=view.project(feet.x,feet.y),rimScreen=view.project(0,s.hoop.depthM),face=screenFeet.x>rimScreen.x?-1:1,[hx,hy]=spec.hands[pose.cell],dx=(hx-spec.pivot[0])*scale*face,angle=s.camera.angle;
+ const start={x:feet.x+dx*Math.cos(angle),y:feet.y-dx*Math.sin(angle)},h=((spec.pivot[1]-hy+pose.lift)*scale+extra)/vertical;
+ return {start,feet,rim,h,arc:95/(view.scale*vertical),wall:wallGeometry(spot,s,c),c:{...c},held,release:spec.releaseMs,back,dir};
+}
+function path(g,t){return {...point(g.start,g.rim,t),z:lerp(g.h,3.05,t)+g.arc*Math.sin(Math.PI*t)};}
+function collision(g,radius,flightMs){const w=g.wall;if(!w.enabled)return null;const signed=p=>dot({x:p.x-w.p.x,y:p.y-w.p.y},w.u),a=signed(g.start),b=signed(g.rim);if(a< -radius||b>radius||Math.abs(a-b)<1e-8)return null;
+ const lo=clamp((a-radius)/(a-b)),hi=clamp((a+radius)/(a-b));const active=t=>g.held+g.release+t*flightMs>=g.c.delay&&g.held+g.release+t*flightMs<=g.c.delay+g.c.life;
+ const overlaps=t=>{const p=path(g,t),off=dot({x:p.x-w.p.x,y:p.y-w.p.y},w.v),dz=p.z-clamp(p.z,0,w.h),dv=off-clamp(off,-w.half,w.half);return active(t)&&Math.hypot(signed(p),dz,dv)<=radius+1e-8;};
+ let prev=lo;for(let i=0;i<=128;i++){const t=lerp(lo,hi,i/128);if(overlaps(t)){let l=prev,h=t;for(let n=0;n<15;n++){const m=(l+h)/2;if(overlaps(m))h=m;else l=m;}return {t:h,...path(g,h)};}prev=t;}return null;
+}
+function releaseIntegrated(game,now,s,c,random=Math.random){const held=now-game.since,ev=release(game,now,random);if(ev!=='release')return ev;const shot=game.shot,g=geometry(game.spot,s,c,shot,held);g.block=collision(g,s.ball.diameterM/2,rules.flightMs);shot.special=g;if(g.block){shot.hit=false;shot.perfect=false;const p=g.block;const travel=clamp(.65+p.z*.28,.8,1.7);const end=shift(p,g.wall.u,travel);shot.end=logical(end,s);g.first=shift(p,g.wall.u,travel*.58);}return ev;}
+function advanceIntegrated(game,now,s){const shot=game.shot,g=shot?.special,blocked=!!g?.block;const duration=shot?.hit?rules.madeBounceMs:rules.missBounceMs;
+ // Preserve the first contact event even when a slow frame crosses both bounce thresholds.
+ if(game.phase==='bounce'&&!game.firstBounce&&now-game.since>=duration*.56){game.firstBounce=true;return 'firstBounce';}
+ const ev=advance(game,now,blocked?g.release+rules.flightMs*(g.block.t-1):s.player.releaseMs);
+ if(ev==='miss'&&blocked)return 'block';return ev;
+}
+function projectBall(view,p,s){const q=view.project(p.x,p.y);return {x:q.x,y:q.y-p.z*view.lift/s.hoop.heightM};}
+// Keep the same actor identity across frames so frame.js can cache landingMs.
+const boostActors=new WeakMap();
+function boostActor(actor,spec,boost){let e=boostActors.get(actor);if(!e||e.boost!==boost){const proxy={...actor,pose(state,t){const p=actor.pose(state,t);return state==='flight'?{...p,lift:p.lift+boost*spec.standingPixels/spec.heightM*jumpFraction(spec,t)}:p;}};e={boost,proxy};boostActors.set(actor,e);}return e.proxy;}
+function integratedFrame({game,now,scene,rules,actor,reduced,config}){
+ const shot=game.shot,g=shot?.special,phase=game.phase,flight=phase==='flight'&&g,bounce=phase==='bounce'&&g,age=Math.max(0,now-game.since),vertical=Math.sqrt(1-scene.camera.depth**2);
+ const boosted=flight&&g.c.mode==='high'?boostActor(actor,scene.player,g.c.boost):actor;
+ const startSpot=bounce&&g.back?logical(g.feet,scene):game.spot;
+ const f=layoutFrame({game:startSpot===game.spot?game:{...game,spot:startSpot},now,scene,rules,actor:boosted,reduced});
+ f.wall=g&&(flight||bounce)?g.wall:wallGeometry(game.spot,scene,config.shot);
+ const c=g&&(flight||bounce)?g.c:config.shot;const wallTime=phase==='hold'?age:flight?g.held+age:bounce?g.held+g.release+rules.flightMs*(g.block?.t??1)+age:-1;
+ f.wallAlpha=f.wall.enabled?(wallTime>=c.delay&&wallTime<=c.delay+c.life ? .72 : .20):0;
+ if(flight){
+  if(g.back){const p=shift(g.dir.p,g.dir.u,g.back*clamp(age/g.release));f.feet=f.view.project(p.x,p.y);f.face=f.feet.x>f.rim.x?-1:1;f.ghosts=[];}
+  if(age<g.release){const h=boosted.hand(f.feet,f.face,f.scale,f.pose);f.ball.x=h.x;f.ball.y=h.y;}
+  else{const t=clamp((age-g.release)/rules.flightMs,0,g.block?.t??1),p=path(g,t),q=projectBall(f.view,p,scene);f.ball.x=q.x;f.ball.y=q.y;f.ball.floor=f.view.project(p.x,p.y);f.grip=false;}
+ }else if(bounce&&g.block){const t=clamp(age/rules.missBounceMs),p0=g.block,p1=g.first,p2=world(shot.end,scene),u=t<.56?t/.56:(t-.56)/.44,p=t<.56?point(p0,p1,u):point(p1,p2,u),radius=scene.ball.diameterM/2;
+  p.z=t<.56?lerp(p0.z,radius,u)+.42*Math.sin(Math.PI*u):radius+.48*Math.sin(Math.PI*u);const q=projectBall(f.view,p,scene);f.ball.x=q.x;f.ball.y=q.y;f.ball.floor=f.view.project(p.x,p.y);f.rimWobble=0;f.netInFront=false;f.ripple=null;
+  if(age<230){f.blockFlash={...projectBall(f.view,g.block,scene),alpha:1-age/230};}
+ }
+ if((flight||bounce)&&f.shadows?.length){if(g.back&&flight){f.shadows[0].x=f.feet.x;f.shadows[0].y=f.feet.y;}if(f.ball.floor&&f.shadows.length>1){f.shadows[1].x=f.ball.floor.x;f.shadows[1].y=f.ball.floor.y;}}
+ return f;
+}
+function paintWall(ctx,f,game,now,reduced){if(f.wallAlpha){const w=f.wall,a=shift(w.p,w.v,-w.half),b=shift(w.p,w.v,w.half),p=f.view.project(a.x,a.y),q=f.view.project(b.x,b.y),h=w.h*f.view.lift/3.05;ctx.save();ctx.globalAlpha=f.wallAlpha;ctx.fillStyle='#e78185';ctx.strokeStyle='#ffb6a8';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.lineTo(q.x,q.y-h);ctx.lineTo(p.x,p.y-h);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}
+ if(f.blockFlash){const {x,y,alpha}=f.blockFlash;ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle='#fff0bd';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,10+(1-alpha)*22,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#fff0bd';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText('BLOCK',x,y-20);ctx.restore();}}
+
+
+/* Motion-only layer. No change to match, wall, release or rebound calculation. */
+const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
+const V=(x,y)=>({x,y}),plus=(a,b)=>V(a.x+b.x,a.y+b.y),sub=(a,b)=>V(a.x-b.x,a.y-b.y),mul=(a,k)=>V(a.x*k,a.y*k),length=a=>Math.hypot(a.x,a.y);
+function rigActor(spec){
+ return {pose(state,elapsed){const keys=spec.poses[state]||spec.poses.ready,loop=spec.loopMs?.[state],time=loop?elapsed%loop:elapsed;let cell=keys[0][1];for(const [t,c] of keys){if(time<t)break;cell=c;}return {cell,lift:state==='flight'?spec.jump.peakPixels*jumpFraction(spec,elapsed):0};},
+ hand(feet,face,scale,pose){const [x,y]=spec.hands[pose.cell];return V(feet.x+face*scale*(x-spec.pivot[0]),feet.y+scale*(y-spec.pivot[1]-pose.lift));}};
+}
+// Two-segment arm/leg IK: fixed bone lengths, visible reach error if target is impossible.
+function limb(origin,target,a,b,bend=1){const delta=sub(target,origin),d=length(delta),unit=d>1e-8?mul(delta,1/d):V(1,0),reach=clamp(d,Math.abs(a-b)+1e-5,a+b-1e-5),along=(a*a-b*b+reach*reach)/(2*reach),height=Math.sqrt(Math.max(0,a*a-along*along)),elbow=plus(origin,plus(mul(unit,along),mul(V(-unit.y,unit.x),height*bend))),end=plus(origin,mul(unit,reach));return {origin,elbow,end,error:Math.max(0,d-(a+b))};}
+function motionSample(game,now,s,c){
+ const age=Math.max(0,now-game.since),g=game.shot?.special,p=game.phase,shotActive=!!g&&(p==='flight'||p==='bounce'),mode=shotActive?g.c.mode:c.mode,j=s.player.jump,base=world(game.spot,s);
+ let feet=base,lift=0,crouch=0,lean=0,walk=0,extension=0,stage=p,air=0,wallTime=-1;
+ if(p==='hold'){crouch=7*smooth(age/170);extension=smooth(age/280)*.2;wallTime=age;stage='gather';}
+ if(shotActive){
+  air=p==='flight'?age:g.release+rules.flightMs*(g.block?.t??1)+age;
+  wallTime=g.held+air;const land=j.startMs+j.durationMs;
+  const boost=mode==='high'?g.c.boost*s.player.standingPixels/s.player.heightM:0;
+  lift=(j.peakPixels+boost)*jumpFraction(s.player,air);
+  const back=g.back*smooth(air/Math.max(1,g.release));feet=shift(g.dir.p,g.dir.u,back);
+  const landingAge=air-land;
+  if(air<j.startMs){crouch=7*(1-smooth(air/Math.max(1,j.startMs)));stage='takeoff';}
+  else if(air<g.release){stage='rise';}
+  else if(air<g.release+110){stage='release';}
+  else if(air<land){stage='follow-through';}
+  else if(landingAge<100){stage='land';crouch=6*Math.sin(Math.PI*clamp(landingAge/100));}
+  else stage='recover';
+  extension=smooth(air/Math.max(1,g.release))*(1-smooth((air-g.release-95)/180));
+  if(mode==='fade')lean=10*Math.sin(Math.PI*clamp(air/land));
+  if(p==='bounce'){
+   const duration=game.shot.hit?rules.madeBounceMs:rules.missBounceMs,flightEnd=g.release+rules.flightMs*(g.block?.t??1);
+   const begin=clamp(land+100-flightEnd,0,Math.max(0,duration-120));
+   if(age>begin){const u=clamp((age-begin)/Math.max(1,duration-begin));feet=point(g.feet,world(game.shot.end,s),smooth(u));walk=Math.sin(u*Math.PI*6)*Math.sin(u*Math.PI);stage=u>=1?'ready':'recover';}
+  }
+ }
+ if(p==='fumble'){stage='fumble';crouch=4*Math.sin(Math.PI*clamp(age/rules.recoveryMs));}
+ return {feet,lift,crouch,lean,walk,extension,stage,air,wallTime,mode};
+}
+function contactAnchor(f,s,m,game,now,actor){
+ const g=game.shot?.special,p=game.phase,age=Math.max(0,now-game.since);
+ // Same hand anchor as shot geometry at detach; interpolate hand keyframes only during gather.
+ if(p==='flight'&&g&&age<g.release){
+   const releasePose=actor.pose('flight',g.release),startPose=actor.pose('hold',Math.max(0,g.held));
+   const a=s.player.hands[startPose.cell],b=s.player.hands[releasePose.cell],t=smooth(age/Math.max(1,g.release));
+   return V(f.feet.x+f.face*f.scale*(lerp(a[0],b[0],t)-s.player.pivot[0]),f.feet.y+f.scale*(lerp(a[1],b[1],t)-s.player.pivot[1]-m.lift));
+ }
+ if(f.grip)return actor.hand(f.feet,f.face,f.scale,{...f.pose,lift:m.lift});
+ if(g&&(p==='flight'||p==='bounce')){
+   const aim=projectBall(f.view,{...g.start,z:g.h},s),releaseFeet=f.view.project(g.feet.x,g.feet.y);
+   // Keep the release anchor relative to the current feet during follow-through, not attached to the flying ball.
+   const local=sub(aim,releaseFeet),rest=V(f.face*18*f.scale,-51*f.scale);
+   return plus(f.feet,point(rest,local,m.extension));
+ }
+ return V(f.feet.x+f.face*18*f.scale,f.feet.y-51*f.scale);
+}
+function skeleton(f,s,m,anchor,holding){
+ const k=f.scale,face=f.face,base=f.feet,feet=V(base.x,base.y-m.lift*k),lara=s.player.id==='lara',torso=lara?1.06:1;
+ const local=(x,y)=>V(feet.x+face*x*k,feet.y+y*k);
+ const hips=local(0,-45+m.crouch),chest=local(-m.lean*.7,-69+m.crouch),neck=local(-m.lean,-78+m.crouch),head=local(-m.lean-1,-87+m.crouch);
+ const nearS=plus(chest,V(face*5*k,0)),farS=plus(chest,V(-face*5*k,-2*k));
+ const thigh=24*k,shin=23*k,upper=25*k,fore=26*k;
+ const step=holding?0:m.walk*12,nearF=local(6+step,Math.min(0,-Math.max(0,m.walk)*5)),farF=local(-7-step,Math.min(0,-Math.max(0,-m.walk)*5));
+ const nearLeg=limb(plus(hips,V(face*5*k,0)),nearF,thigh,shin,face),farLeg=limb(plus(hips,V(-face*5*k,-1*k)),farF,thigh,shin,face);
+ const r=f.ball.diameter*.5,shootTarget=holding?V(anchor.x-face*r*.22,anchor.y+r*.85):V(anchor.x-face*r*.22*m.extension,anchor.y+r*.85*m.extension),guideTarget=holding?V(anchor.x-face*r*.80,anchor.y+r*.40):local(12,-52+m.crouch-m.extension*10);
+ const nearArm=limb(nearS,shootTarget,upper,fore,-face),farArm=limb(farS,guideTarget,upper,fore,face);
+ return {hips,chest,neck,head,nearLeg,farLeg,nearArm,farArm,k,face,torso,holding,anchor,maxError:Math.max(nearArm.error,farArm.error)/k};
+}
+function drawMannequin(ctx,j,debug=false,tint=false){
+ const {k,face}=j;ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+ const line=(a,b,w,col)=>{ctx.strokeStyle=col;ctx.lineWidth=w*k;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();};
+ const circle=(p,r,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(p.x,p.y,r*k,0,Math.PI*2);ctx.fill();};
+ const limbDraw=(l,w,col)=>{line(l.origin,l.elbow,w,col);line(l.elbow,l.end,w*.76,col);circle(l.elbow,w*.38,col);};
+ const far=tint?'#85949b':'#75838b',near=tint?'#abb8bd':'#aebbc3',light='#d9e1e3';
+ limbDraw(j.farLeg,12,far);line(j.farLeg.end,plus(j.farLeg.end,V(face*8*k,0)),7,far);
+ limbDraw(j.farArm,8,far);circle(j.farArm.end,3.5,far);
+ line(j.hips,j.chest,21*j.torso,near);line(j.chest,j.neck,10,near);circle(j.hips,10*j.torso,near);circle(j.head,10,light);
+ limbDraw(j.nearLeg,12,near);line(j.nearLeg.end,plus(j.nearLeg.end,V(face*8*k,0)),7,near);
+ limbDraw(j.nearArm,8,near);circle(j.nearArm.end,3.5,light);
+ if(debug){for(const p of [j.hips,j.chest,j.neck,j.nearArm.origin,j.nearArm.elbow,j.nearArm.end,j.farArm.elbow,j.farArm.end,j.nearLeg.elbow,j.farLeg.elbow,j.nearLeg.end,j.farLeg.end])circle(p,1.8,'#75e2ad');if(j.holding){ctx.strokeStyle='#f4cf79';ctx.lineWidth=1;ctx.beginPath();ctx.arc(j.anchor.x,j.anchor.y,5,0,Math.PI*2);ctx.stroke();}}
+ ctx.restore();
+}
+function gripOverlay(ctx,j,ball){if(!j.holding)return;ctx.save();ctx.fillStyle='#d9e1e3';const k=j.k;for(const a of [j.nearArm,j.farArm]){const d=sub(j.anchor,a.end),n=length(d);if(n>ball.diameter*.5+5*k)continue;const p=plus(a.end,mul(d,.24));ctx.beginPath();ctx.ellipse(p.x,p.y,3.4*k,2.1*k,Math.atan2(d.y,d.x),0,Math.PI*2);ctx.fill();}ctx.restore();}
+function drawDefender(ctx,f,s,m,c,debug){
+ if(!f.wall.enabled)return;const w=f.wall,p=f.view.project(w.p.x,w.p.y),k=f.view.scale*1.85/96,face=f.feet.x>p.x?1:-1,age=m.wallTime-c.delay;
+ const t=clamp(age/420),jump=age>=0&&age<=420?Math.sin(Math.PI*t)*Math.min(1.1,Math.max(0,w.h-2.25)):0;
+ const b=V(p.x,p.y-jump*f.view.lift/s.hoop.heightM),loc=(x,y)=>V(b.x+x*face*k,b.y+y*k),hips=loc(0,-45),chest=loc(0,-69),neck=loc(0,-78),head=loc(0,-87),raised=age>=0&&age<=c.life;
+ const armY=raised?-112:-53;
+ const j={hips,chest,neck,head,k,face,torso:1,holding:false,nearLeg:limb(loc(5,-45),loc(9,0),24*k,23*k,face),farLeg:limb(loc(-5,-45),loc(-9,0),24*k,23*k,face),nearArm:limb(loc(5,-69),loc(9,armY),25*k,26*k,-face),farArm:limb(loc(-5,-69),loc(-11,armY+3),25*k,26*k,face)};
+ ctx.save();ctx.globalAlpha=.84;shadow(ctx,p.x,p.y,12*k,.35);drawMannequin(ctx,j,debug,true);ctx.restore();
+}
+function motionFrame(args){const f=integratedFrame(args),{game,now,scene:s,actor,config}=args,m=motionSample(game,now,s,config.shot);f.motion=m;
+ if(!config.mannequin)return f;
+ f.feet=f.view.project(m.feet.x,m.feet.y);if(m.stage!=='recover')f.face=f.feet.x>f.rim.x?-1:1;f.pose={...f.pose,lift:m.lift};f.ghosts=[];
+ const anchor=contactAnchor(f,s,m,game,now,actor);
+ if(f.grip){f.ball.x=anchor.x;f.ball.y=anchor.y;}
+ f.joints=skeleton(f,s,m,anchor,f.grip);
+ if(f.shadows?.length){f.shadows[0].x=f.feet.x;f.shadows[0].y=f.feet.y;}
+ if(f.gauge&&game.phase==='ready')f.gauge.power=0;
+ return f;
+}
+function motionTests(specs,s0){
+ const ok=(v,m)=>{if(!v)throw Error(m);},out=[];
+ for(const spec of specs){const s={...s0,player:spec},actor=rigActor(spec),base={mode:'fade',wall:false,wallH:3.1,wallD:.55,boost:.3,fade:.7,delay:0,life:1800},g=newMatch();charge(g,0);const held=g.band.center*rules.chargeMs;releaseIntegrated(g,held,s,base,()=>.5);
+ const start=motionSample(g,held,s,base),at=motionSample(g,held+spec.releaseMs,s,base),land=spec.jump.startMs+spec.jump.durationMs;
+ ok(length(sub(start.feet,g.shot.special.dir.p))<1e-8,'takeoff start');ok(length(sub(at.feet,g.shot.special.feet))<1e-8,'fade release position');ok(motionSample(g,held+land,s,base).lift<1e-6,'landing zero');
+ const cfg={shot:base,mannequin:true},f=motionFrame({game:g,now:held+spec.releaseMs-.0001,scene:s,rules,actor,reduced:true,config:cfg}),d=motionFrame({game:g,now:held+spec.releaseMs,scene:s,rules,actor,reduced:true,config:cfg});
+ const delta=length(sub(f.ball,d.ball));ok(delta<.01,'detach continuity '+delta);
+ let max=0,checked=0;for(const mode of ['normal','high','fade']){const c={...base,mode},v=newMatch(),config={shot:c,mannequin:true};charge(v,0);const h=v.band.center*rules.chargeMs;function visit(t){const frame=motionFrame({game:v,now:t,scene:s,rules,actor,reduced:true,config});ok(Number.isFinite(frame.joints.nearArm.end.x),'IK finite');if(frame.grip){max=Math.max(max,frame.joints.maxError);checked++;}}for(let t=0;t<h;t+=2)visit(t);releaseIntegrated(v,h,s,c,()=>.5);for(let t=0;t<spec.releaseMs;t+=2)visit(h+t);}ok(max<.01,'grip reach '+spec.name+' '+max);
+ const e=newMatch();charge(e,0);releaseIntegrated(e,held,s,{...base,mode:'high',wall:true,wallH:4.5,wallD:.35},()=>.5);ok(e.shot.special.block,'early block');
+ const when=held+spec.releaseMs+rules.flightMs*e.shot.special.block.t+.00001;const before=motionSample(e,when,s,base);advanceIntegrated(e,when,s);const after=motionSample(e,when,s,base);ok(Math.abs(before.lift-after.lift)<.001,'block landing continuity');ok(length(sub(before.feet,after.feet))<.001,'block feet continuity');
+ const end=motionSample(e,when+rules.missBounceMs,s,base);ok(length(sub(end.feet,world(e.shot.end,s)))<1e-6,'recovery endpoint');
+ const joint=limb(V(0,0),V(3,4),3,4,1);ok(Math.abs(length(sub(joint.elbow,joint.origin))-3)<1e-8&&Math.abs(length(sub(joint.end,joint.elbow))-4)<1e-8,'bone length');
+ out.push({name:spec.name,detachErrorPx:delta,maximumArmReachErrorRigPx:max,gripSamples:checked,blockContinuous:true,landing:true});
+ }return out;
+}
+
+
+/* Existing complete atlas cells, not separately cut limbs. Single continuous affine mapping
+   for body/clothes/head and the fingertip overlay. No new texture, no per-frame pixel readback. */
+function fitTransform(source,target,limit=true){
+ const sy0=target.y/source.y,sx0=(target.x-source.x)/source.y;
+ const sy=limit?clamp(sy0,.72,1.28):sy0,shear=limit?clamp(sx0,-.42,.42):sx0;
+ return {sy,shear,error:Math.hypot(source.x+shear*source.y-target.x,sy*source.y-target.y),strain:Math.abs(sy0-1)+Math.abs(sx0),bounded:sy!==sy0||shear!==sx0};
+}
+function fitPlan(f,s,game,now,actor){
+ const m=f.motion,sp=s.player,k=f.scale,base=V(f.feet.x,f.feet.y-m.lift*k),face=f.face;
+ let cell=f.pose.cell;
+ if(game.phase==='bounce'&&m.air<sp.jump.startMs+sp.jump.durationMs+100)cell=actor.pose('flight',m.air).cell;
+ let tr={sy:1,shear:0,error:0,strain:0,bounded:false};
+ if(f.grip){
+  const target=V((f.ball.x-base.x)/(k*face),(f.ball.y-base.y)/k);
+  const g=game.shot?.special,age=Math.max(0,now-game.since);
+  const choices=game.phase==='flight'&&g?[cell,actor.pose('hold',g.held).cell,actor.pose('flight',g.release).cell]:[cell];
+  let best=null;
+  for(const id of [...new Set(choices)]){
+   const h=sp.hands[id],src=V(h[0]-sp.pivot[0],h[1]-sp.pivot[1]);if(Math.abs(src.y)<1)continue;
+   const t=fitTransform(src,target),score=t.error*4+t.strain+(id===cell?0:.12);
+   if(!best||score<best.score)best={...t,cell:id,score};
+  }
+  if(best){cell=best.cell;tr=best;}
+ }else if(['flight','bounce'].includes(game.phase)){
+  // Keep the feet fixed. Source art has baked limbs, so only mild whole-cell lean is permitted.
+  tr.shear=clamp(m.lean/90,-.18,.18);
+  tr.sy=clamp(1-m.crouch/120,.92,1);
+ }
+ return {...tr,cell,base,face,k,errorPx:tr.error*k};
+}
+function drawFitted(ctx,f,sp,plan,grip=false){
+ const img=grip?sp.gripImage:sp.atlasImage;if(!img)return;
+ const size=img.width/sp.columns;
+ if(!Number.isInteger(size)||img.height<Math.ceil((plan.cell+1)/sp.columns)*size)return;
+ const {k,face,base,shear,sy,cell}=plan;
+ ctx.save();ctx.translate(base.x,base.y);ctx.transform(face*k,0,face*k*shear,k*sy,0,0);
+ ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(img,cell%sp.columns*size,Math.floor(cell/sp.columns)*size,size,size,-sp.pivot[0],-sp.pivot[1],sp.drawSize,sp.drawSize);
+ ctx.restore();
+}
+function fitTests(specs,s0){
+ const ok=(v,m)=>{if(!v)throw Error(m);},out=[];
+ const unit=fitTransform(V(10,-50),V(20,-55));ok(unit.error<1e-8&&Math.abs(unit.sy-1.1)<1e-8,'affine anchor');
+ const limit=fitTransform(V(10,-50),V(200,-5));ok(limit.bounded&&limit.error>0&&limit.sy>=.72,'distortion bounds');
+ for(const sp of specs){const s={...s0,player:sp},actor=rigActor(sp);let count=0,max=0,bounded=0,allFinite=true;
+  for(const mode of ['normal','high','fade']){
+   const c={mode,wall:false,wallH:3.1,wallD:.55,boost:.3,fade:.7,delay:0,life:1800},g=newMatch(),config={shot:c,mannequin:true};charge(g,0);const held=g.band.center*rules.chargeMs;
+   function sample(now){const f=motionFrame({game:g,now,scene:s,rules,actor,reduced:true,config});if(!f.grip)return;const q=fitPlan(f,s,g,now,actor);count++;max=Math.max(max,q.errorPx);if(q.bounded)bounded++;allFinite&&=Number.isFinite(q.errorPx)&&q.cell>=0&&q.cell<16&&q.sy>=.72&&q.sy<=1.28&&Math.abs(q.shear)<=.42;}
+   for(let t=0;t<held;t+=2)sample(t);releaseIntegrated(g,held,s,c,()=>.5);for(let t=0;t<sp.releaseMs;t+=2)sample(held+t);
+  }
+  ok(allFinite&&count>1000,'fit finite');out.push({name:sp.name,samples:count,maxErrorPx:max,bounded});
+ }return out;
+}
+function atlasAudit(sp){
+ const img=sp.atlasImage,grip=sp.gripImage;if(!img)throw Error('피팅 또는 원본 스킨을 먼저 선택하세요');
+ const n=img.width/sp.columns,rows=img.height/n;
+ if(!Number.isInteger(n)||rows!==4||sp.columns!==4)throw Error('4×4 포즈 시트 규격 불일치');
+ const p=img.getContext('2d',{willReadFrequently:true}),data=p.getImageData(0,0,img.width,img.height).data;
+ let cells=[];
+ for(let c=0;c<16;c++){const x=c%4*n,y=Math.floor(c/4)*n;let found=false;for(let yy=0;yy<n&&!found;yy++)for(let xx=0;xx<n;xx++)if(data[((y+yy)*img.width+x+xx)*4+3]){found=true;break;}cells.push(found);}
+ return {size:img.width+'×'+img.height,valid:cells.filter(Boolean).length,grip:!!grip&&grip.width===img.width&&grip.height===img.height};
+}
+
+const {width, height} = COURT_SIZE;
+
+function shadow(ctx, x, y, rx, alpha) {
+  if (alpha <= 0 || rx <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = '#061615';
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, rx*.34, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function gauge(ctx, feet, band, power) {
+  const x = feet.x > 320 ? feet.x-34 : feet.x+26, y = feet.y-80;
+  ctx.fillStyle = '#123a39';
+  ctx.fillRect(x,y,14,74);
+  ctx.fillStyle = '#99f1aa';
+  ctx.fillRect(x,y+74*(1-band.high),14,74*(band.high-band.low));
+  const level = y+74*(1-power);
+  ctx.strokeStyle = 'white';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x-3,level);
+  ctx.lineTo(x+17,level);
+  ctx.stroke();
+}
+
+function drawGoal(ctx, rim, age, perfect, reduced) {
+  const t = age/570;
+  if (t >= 1) return;
+  ctx.save();
+  if (!reduced && t > .30) {
+    ctx.save();
+    ctx.globalAlpha = .62*(1-t);
+    ctx.strokeStyle = '#ffe375';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(rim.x,rim.y,16+42*t,0,Math.PI*2);
+    ctx.stroke();
+    for (let i=0; i<20; i++) {
+      const a = i*Math.PI/10, r = 18+t*(i%2 ? 56 : 38);
+      ctx.fillStyle = i%2 ? '#fff4ce' : '#ffc158';
+      ctx.beginPath();
+      ctx.arc(rim.x+Math.cos(a)*r,rim.y+Math.sin(a)*r,3,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 26px system-ui';
+  ctx.fillStyle = '#fff4ce';
+  ctx.fillText(perfect ? 'PERFECT' : '골!',rim.x,rim.y-32);
+  ctx.restore();
+}
+
+async function createOptimized(canvas, scene, rules, config) {
+  const ctx = canvas.getContext('2d');
+  const actor = config.mannequin ? rigActor(scene.player) : await loadPlayer(scene.player);
+  const ball = createBallSprite(scene.ball);
+  const drawHoop = createHoopLayer(width,height);
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  canvas.style.backgroundColor = scene.court.floor;
+  // Left-handed players use the right-handed art mirrored together with the whole court (hoop on the left).
+  // A mirrored right-hander is a left-hander, so no extra sprites are needed. Text is drawn unmirrored.
+  const mirror = scene.player.hand === 'left';
+
+  const courtLayer=document.createElement('canvas'), hoopLayer=document.createElement('canvas');
+  hoopLayer.width=width;hoopLayer.height=height;
+  const stats={courtHits:0,courtBuilds:0,hoopHits:0,hoopBuilds:0,hoopAnimated:0};
+  let courtKey='',hoopKey='';
+  function draw(game, now) {
+    const reduced = motion.matches;
+    const f = motionFrame({game, now, scene, rules, actor, reduced, config});
+    config.lastMotion=f.motion;config.lastReach=f.joints?.maxError??null;const fit=config.fitted?fitPlan(f,scene,game,now,actor):null;config.lastFit=fit;
+    const res = Math.max(1,Math.min(config.cap,Math.ceil(canvas.clientWidth*(window.devicePixelRatio||1)/width)));
+    if (canvas.width !== width*res || canvas.height !== height*res) {
+      canvas.width = width*res;
+      canvas.height = height*res;
+    }
+    ctx.setTransform(res,0,0,res,0,0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0,0,width,height);
+    if (f.shake) ctx.translate(f.shake.x,f.shake.y);
+    if (mirror) ctx.transform(-1,0,0,1,width,0);
+    const key=projectionKey(f.view,scene);
+    if(!config.cache) drawCourt(ctx,f.view.project,scene.court,scene.hoop.depthM);
+    else {
+      const next=res+'|'+key;
+      if(next!==courtKey){
+        if(courtLayer.width!==width*res||courtLayer.height!==height*res){courtLayer.width=width*res;courtLayer.height=height*res;}
+        const p=courtLayer.getContext('2d');p.setTransform(res,0,0,res,0,0);p.clearRect(0,0,width,height);
+        drawCourt(p,f.view.project,scene.court,scene.hoop.depthM);courtKey=next;stats.courtBuilds++;
+      }else stats.courtHits++;
+      ctx.drawImage(courtLayer,0,0,width,height);
+    }
+    if (f.glow) {
+      const g = ctx.createRadialGradient(f.glow.x,f.glow.y,0,f.glow.x,f.glow.y,f.glow.r);
+      g.addColorStop(0,`rgba(255,214,140,${f.glow.alpha})`);
+      g.addColorStop(1,'rgba(255,214,140,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(f.glow.x-f.glow.r,f.glow.y-f.glow.r,f.glow.r*2,f.glow.r*2);
+    }
+    ctx.save();
+    ctx.translate(0,f.rimWobble);
+    if(!config.cache || (!reduced && f.goal.age>=0 && f.goal.age<760)){
+      drawHoop(ctx,f.view,scene,f.goal.age,reduced);stats.hoopAnimated++;
+    }else{
+      const next=key+'|'+reduced;
+      if(next!==hoopKey){const p=hoopLayer.getContext('2d');p.clearRect(0,0,width,height);drawHoop(p,f.view,scene,Infinity,reduced);hoopKey=next;stats.hoopBuilds++;}
+      else stats.hoopHits++;
+      ctx.drawImage(hoopLayer,0,0);
+    }
+    ctx.restore();
+    if (f.ripple) {
+      ctx.save();
+      ctx.globalAlpha = f.ripple.alpha;
+      ctx.strokeStyle = '#fff0c4';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(f.ripple.x,f.ripple.y,f.ripple.rx,f.ripple.ry,0,0,Math.PI*2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    paintWall(ctx,f,game,now,reduced);
+    for (const s of f.shadows) shadow(ctx,s.x,s.y,s.rx,s.alpha);
+    for (const d of f.dust) {
+      ctx.save();
+      ctx.globalAlpha = d.alpha;
+      ctx.fillStyle = '#ece6d2';
+      ctx.beginPath();
+      ctx.ellipse(d.x,d.y,d.r,d.r*.55,0,0,Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    }
+    if(config.mannequin && config.defender)drawDefender(ctx,f,scene,f.motion,game.shot?.special&&['flight','bounce'].includes(game.phase)?game.shot.special.c:config.shot,config.debug);
+    for (const ghost of f.ghosts) {
+      ctx.save();
+      ctx.globalAlpha = ghost.alpha;
+      actor.draw(ctx,f.feet,f.face,f.scale,ghost.pose);
+      ctx.restore();
+    }
+    if(fit){drawFitted(ctx,f,scene.player,fit);if(config.debug){ctx.save();ctx.globalAlpha=.40;drawMannequin(ctx,f.joints,true);ctx.restore();}}else if(config.mannequin)drawMannequin(ctx,f.joints,config.debug);else actor.draw(ctx,f.feet,f.face,f.scale,f.pose);
+    const {x, y, diameter, spin} = f.ball;
+    if (spin) {
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(spin);
+      ctx.drawImage(ball,-diameter/2,-diameter/2,diameter,diameter);
+      ctx.restore();
+    } else {
+      ctx.drawImage(ball,x-diameter/2,y-diameter/2,diameter,diameter);
+    }
+    if(fit){if(f.grip)drawFitted(ctx,f,scene.player,fit,true);}else if(config.mannequin)gripOverlay(ctx,f.joints,f.ball);else if(f.grip)actor.drawGrip(ctx,f.feet,f.face,f.scale,f.pose);
+    if (f.netInFront) drawHoop(ctx,f.view,scene,f.goal.age,reduced,true);
+    if (f.gauge) gauge(ctx,f.feet,f.gauge.band,f.gauge.power);
+    if (mirror) ctx.transform(-1,0,0,1,width,0);
+    drawGoal(ctx,mirror ? {...f.rim, x: width-f.rim.x} : f.rim,f.goal.age,f.goal.perfect,reduced);
+  }
+  draw.stats=()=>({...stats,extraBufferMiB:(courtKey?courtLayer.width*courtLayer.height*4:0)/1048576+(hoopKey?width*height*4:0)/1048576});
+  draw.dispose=()=>{courtLayer.width=courtLayer.height=hoopLayer.width=hoopLayer.height=0;};
+  return draw;
+}
+
+
+
+function testCore(specs,baseScene){const ok=(x,m)=>{if(!x)throw Error(m);};const results=[];const c={mode:'normal',wall:false,wallH:3.15,wallD:.75,boost:.30,fade:.70,delay:0,life:1800};
+ for(const spec of specs){const s={...baseScene,player:spec};const a=newMatch(),b=newMatch();charge(a,0);charge(b,0);const held=a.band.center*rules.chargeMs;release(a,held,()=>.5);releaseIntegrated(b,held,s,c,()=>.5);const {special,...plain}=b.shot;ok(JSON.stringify(a.shot)===JSON.stringify(plain),'normal parity');ok(!special.block,'wall off');
+ const high=geometry(b.spot,s,{...c,mode:'high'},a.shot,held),fade=geometry(b.spot,s,{...c,mode:'fade'},a.shot,held);ok(high.h>special.h,'high release');ok(fade.back>.6,'fade');
+ let found=null;for(let d=.35;d<=1.5&&!found;d+=.1)for(let h=2.3;h<=4.3;h+=.02){const test={...c,wall:true,wallD:d,wallH:h};const n=geometry(b.spot,s,test,a.shot,held),hi=geometry(b.spot,s,{...test,mode:'high'},a.shot,held),fa=geometry(b.spot,s,{...test,mode:'fade'},a.shot,held);if(collision(n,.14,500)&&!collision(hi,.14,500)&&!collision(fa,.14,500)){found={h,d,test};break;}}
+ ok(found,'three-shot distinction '+spec.name);
+ const z=newMatch();charge(z,0);releaseIntegrated(z,held,s,found.test,()=>.5);ok(z.shot.special.block,'block');const at=held+spec.releaseMs+rules.flightMs*z.shot.special.block.t+.001;ok(advanceIntegrated(z,at,s)==='block'&&z.misses===1&&z.goals===0,'block scoring');ok(advanceIntegrated(z,at+rules.missBounceMs,s)==='firstBounce','first before second');ok(['secondBounce','freeThrow'].includes(advanceIntegrated(z,at+rules.missBounceMs+1,s)),'second bounce');ok(z.phase==='ready','ready');
+ const late=geometry(b.spot,s,{...found.test,delay:5000},a.shot,held);ok(!collision(late,.14,500),'late wall');const f=newMatch();for(let i=0;i<3;i++){charge(f,i*3000);releaseIntegrated(f,i*3000+950,s,c);advanceIntegrated(f,i*3000+1850,s);}ok(f.phase==='over'&&f.misses===3,'three misses');
+ results.push({name:spec.name,wallH:+found.h.toFixed(2),wallD:+found.d.toFixed(2),normalH:+special.h.toFixed(2),highH:+high.h.toFixed(2)});
+ }return results;}
+
+const $=id=>document.getElementById(id),canvas=$('view'),M=1048576,resource=engine(true,32*M);
+let roster,active=null,mode='normal',serial=0,comparison=null,actual={},loading=false;
+const controls=['player','visual','top','bottom','head','topColor','bottomColor','defender','debug','speed','wall','wallH','wallD','boost','fade','delay','life','cap','idle'];
+const status=s=>$('status').textContent=s,log=s=>{$('log').textContent=(s+'\n'+$('log').textContent).split('\n').slice(0,8).join('\n');};
+function scaledClock(start,speed){let offset=start,paused=null;return {time(now){return ((paused??now)-offset)*speed;},pause(now){if(paused===null)paused=now;},resume(now){if(paused!==null){offset+=now-paused;paused=null;}},setSpeed(now,next){const stamp=paused??now,elapsed=(stamp-offset)*speed;offset=stamp-elapsed/next;speed=next;}};}
+function conf(m=mode){return {mode:m,wall:$('wall').value==='yes',wallH:+$('wallH').value/100,wallD:+$('wallD').value/100,boost:+$('boost').value/100,fade:+$('fade').value/100,delay:+$('delay').value,life:+$('life').value};}
+function labels(){for(const k of ['wallH','wallD','boost','fade'])$(k+'Out').textContent=(+$(k).value/100).toFixed(2)+'m';for(const k of ['delay','life'])$(k+'Out').textContent=$(k).value+'ms';}
+const artControls=['top','bottom','head','topColor','bottomColor'];
+function fill(id,items,preferred){const e=$(id);e.replaceChildren(...items.map(([key,label])=>new Option(label,key)));if(items.some(([key])=>key===preferred))e.value=preferred;}
+function wardrobe(){const s=roster.get($('player').value),f=s.composed;if(!f)return;const o=costumesOf(s)[0];fill('top',Object.entries(f.tops).map(([id,p])=>[id,p.name??id]),o.top);fill('bottom',Object.entries(f.bottoms).map(([id,p])=>[id,p.name??id]),o.bottom);fill('head',Object.entries(f.heads??{}).map(([id,p])=>[id,p.name??id]),o.head??f.defaultHead);const colors=[['','원본'],['red','빨강'],['blue','파랑'],['green','초록'],['purple','보라'],['pink','분홍'],['teal','청록']];fill('topColor',colors,'');fill('bottomColor',colors,'');}
+function selectedOutfit(s){const o=costumesOf(s)[0];return s.composed?{...o,id:[$('top').value,$('bottom').value,$('head').value,$('topColor').value,$('bottomColor').value].join('|'),top:$('top').value,bottom:$('bottom').value,head:$('head').value,colors:{top:$('topColor').value||undefined,bottom:$('bottomColor').value||undefined}}:o;}
+function sync(){const a=active,g=a?.game,ready=g?.phase==='ready'&&!a?.paused&&!comparison&&!loading;for(const k of controls)$(k).disabled=!ready;for(const k of artControls)$(k).disabled=!ready||$('visual').value==='rig';$('audit').disabled=!ready||!a?.scene.player.atlasImage;for(const b of document.querySelectorAll('[data-mode]')){b.disabled=!ready;b.classList.toggle('on',b.dataset.mode===mode);}$('shoot').disabled=!a||loading||a.paused||!!comparison||!['ready','hold'].includes(g.phase);for(const k of ['ideal','compare','preset'])$(k).disabled=!ready;$('reset').disabled=!a||loading;$('pause').disabled=!a||loading;}
+function update(){const a=active;if(!a)return;const g=a.game;$('score').textContent=g.goals+'골 / '+g.attempts+'슛 · 실패 '+g.misses+'/3 · '+g.streak+'연속';$('spec').textContent=a.scene.player.name+' · 점프 '+Math.round(a.scene.player.jump.peakPixels/a.scene.player.standingPixels*a.scene.player.heightM*100)+'cm · 릴리즈 '+a.scene.player.releaseMs+'ms';const s=resource.stats();$('raw').textContent=(s.raw.bytes/M).toFixed(1);$('outfits').textContent=(s.outfits.bytes/M).toFixed(1);}
+function prediction(spot,m){const a=active,g=newMatch();g.spot={...spot};const d=Math.hypot(spot.x-200,spot.y-105),center=Math.min(.84,.25+d/600);g.band={center,low:center-rules.targetWidth/2,high:center+rules.targetWidth/2};charge(g,0);releaseIntegrated(g,center*rules.chargeMs,a.scene,conf(m),()=>.5);return g.shot;}
+function table(){if(!active)return;const spot=comparison?.spot??active.game.spot;$('results').replaceChildren(...Object.keys(names).map(m=>{const s=prediction(spot,m),v=[names[m],s.special.h.toFixed(2)+'m',s.special.block?'BLOCK':s.perfect?'PERFECT':s.hit?'GOAL':'MISS',actual[m]??'—'];let tr=document.createElement('tr');for(const t of v){const td=document.createElement('td');td.textContent=t;tr.append(td);}return tr;}));}
+function draw(force=false){const a=active;if(!a||a.paused)return;const now=a.clock.time(performance.now());const wallNow=performance.now();if(force||shouldDraw(wallNow,a.last,a.game.phase,a.prev,+$('idle').value)){a.runtime.cap=+$('cap').value;a.runtime.shot=conf();a.runtime.debug=$('debug').value==='yes';a.runtime.defender=$('defender').value==='yes';const t=performance.now();a.draw(a.game,now);a.cost+=performance.now()-t;a.frames++;const m=a.runtime.lastMotion;if(m)$('motionInfo').textContent='모션 '+m.stage+' · 점프 '+m.lift.toFixed(1)+' rig px'+(a.runtime.lastReach==null?'':' · 팔 도달 부족 '+a.runtime.lastReach.toFixed(1)+' rig px');const fit=a.runtime.lastFit;$('fitInfo').textContent=fit?'피팅 셀 '+(fit.cell+1)+' / 16 · 접점 오차 '+fit.errorPx.toFixed(2)+' 화면 px · 세로 '+fit.sy.toFixed(2)+' · 기울기 '+fit.shear.toFixed(2)+(fit.bounded?' · 왜곡 제한 적용':''):'피팅: 비교 모드';a.last=wallNow;a.prev=a.game.phase;}}
+function launchIdeal(){const a=active,now=a.clock.time(performance.now()),g=a.game;g.phase='hold';g.since=now-g.band.center*rules.chargeMs;const ev=releaseIntegrated(g,now,a.scene,conf(),()=>.5);event(ev);draw(true);schedule();}
+function event(ev){if(!ev)return;const a=active,g=a.game,labels={release:'RELEASE · '+names[mode],block:'BLOCK · 수비벽 반사',perfect:'PERFECT',goal:'GOAL',miss:'MISS · 림',firstBounce:'BOUNCE 1',secondBounce:'BOUNCE 2 · 다음 위치',freeThrow:'BOUNCE 2 · 자유투 복귀',fumble:'FUMBLE · 950ms 초과',over:'GAME OVER · 3회 실패',ready:'READY'};log(labels[ev]??ev);status(labels[ev]??ev);
+ if(['block','perfect','goal','miss','fumble'].includes(ev)){actual[mode]=ev.toUpperCase();table();}
+ if(ev==='over'&&g.shot&&g.firstBounce)log('BOUNCE 2 · 경기 종료');
+ if(['secondBounce','freeThrow','over','ready'].includes(ev)){a.pointer=null;if(comparison){comparison.i++;if(comparison.i<3){mode=Object.keys(names)[comparison.i];a.game=structuredClone(comparison.initial);a.game.since=a.clock.time(performance.now());launchIdeal();}else{a.game=comparison.saved;a.game.since=a.clock.time(performance.now());mode=comparison.mode;comparison=null;status('세 슛 비교 완료 · 기존 기록 복원');}}table();}
+ update();sync();
+}
+function schedule(){const a=active;if(!a||a.paused||a.raf||a.game.phase==='over')return;a.raf=requestAnimationFrame(()=>{if(active!==a)return;a.raf=0;const now=a.clock.time(performance.now());event(advanceIntegrated(a.game,now,a.scene));if(a.game.phase!=='hold')a.pointer=null;draw();const wallNow=performance.now();if(wallNow-a.ui>=500){$('fps').textContent=(a.frames*1000/Math.max(1,wallNow-a.ui)).toFixed(1);$('cpu').textContent=(a.cost/Math.max(1,a.frames)).toFixed(2);a.ui=wallNow;a.frames=0;a.cost=0;update();}if(a.game.phase==='over'){$('fps').textContent='0';sync();}else schedule();});}
+function pause(){const a=active;if(!a||a.paused)return;if(a.game.phase==='hold')cancelCharge(a.game);a.pointer=null;a.paused=true;a.clock.pause(performance.now());if(a.raf)cancelAnimationFrame(a.raf);a.raf=0;$('fps').textContent='0';status('일시정지 · 게임 시간 동결');sync();}
+function resume(){const a=active;if(!a||!a.paused||a.manual||document.hidden)return;a.clock.resume(performance.now());a.paused=false;a.ui=performance.now();a.cost=a.frames=0;status('복귀');sync();draw(true);schedule();}
+function dispose(a){if(!a)return;if(a.raf)cancelAnimationFrame(a.raf);a.draw.dispose();a.lease?.release();}
+async function select(){const token=++serial;loading=true;sync();status('선수 리소스 로딩');const old=active,keep=old&&old.scene.player.id===$('player').value&&old.game.phase==='ready'?structuredClone(old.game):null;active=null;dispose(old);let lease=null,renderer=null;try{const spec=roster.get($('player').value),o=selectedOutfit(spec);let art={},visual=$('visual').value,mannequin=visual!=='sprite',fitted=visual==='fit';if(visual!=='rig'&&spec.composed){lease=await resource.get(spec.composed,o,false);const v=lease.value;art={atlasImage:v.sheet,gripImage:v.grip,motionImage:v.motion,atlas:null,motionAtlas:null};}else if(visual!=='rig')art=await outfitArt(spec,o.id);const scene={...baseScene,player:{...spec,...art}},runtime={cap:+$('cap').value,cache:true,shot:conf(),mannequin,fitted,debug:$('debug').value==='yes',defender:$('defender').value==='yes'};renderer=await createOptimized(canvas,scene,rules,runtime);if(token!==serial){renderer.dispose();lease?.release();return;}active={scene,runtime,draw:renderer,lease,clock:scaledClock(performance.now(),+$('speed').value),game:keep??newMatch(),paused:false,manual:false,raf:0,pointer:null,last:-Infinity,prev:'',ui:performance.now(),cost:0,frames:0};active.game.since=0;active.game.goalAt=-Infinity;comparison=null;actual={};loading=false;$('auditInfo').textContent='현재 스킨의 검사 결과는 버튼으로 확인';$('atlasView').getContext('2d').clearRect(0,0,512,512);status('준비 완료');if(document.hidden)pause();else{draw(true);schedule();}update();table();sync();}catch(e){renderer?.dispose();lease?.release();if(token===serial){loading=false;status('로딩 실패: '+e.message);$('player').disabled=false;}}}
+function press(id){const a=active;if(!a||a.paused||comparison||a.pointer!==null||!charge(a.game,a.clock.time(performance.now())))return false;a.pointer=id;status('목표 띠에서 놓기');sync();draw(true);schedule();return true;}
+function lift(id){const a=active;if(!a||a.pointer!==id)return;a.pointer=null;event(releaseIntegrated(a.game,a.clock.time(performance.now()),a.scene,conf()));draw(true);schedule();}
+function cancelInput(){const a=active;if(!a)return;a.pointer=null;if(a.game.phase==='hold'){cancelCharge(a.game);sync();draw(true);}}
+$('shoot').onpointerdown=e=>{if(e.button===0&&press(e.pointerId)){e.currentTarget.setPointerCapture(e.pointerId);e.preventDefault();}};$('shoot').onpointerup=e=>lift(e.pointerId);$('shoot').onpointercancel=cancelInput;$('shoot').onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();if(!e.repeat)press('key');}};$('shoot').onkeyup=e=>{if([' ','Enter'].includes(e.key))lift('key');};window.addEventListener('blur',cancelInput);
+$('ideal').onclick=launchIdeal;$('reset').onclick=()=>{const a=active;if(!a)return;comparison=null;actual={};a.game=newMatch();a.game.since=a.clock.time(performance.now());a.pointer=null;a.manual=false;if(a.paused)resume();$('log').textContent='';status('자유투 위치');sync();update();table();draw(true);schedule();};
+$('pause').onclick=()=>{const a=active;if(!a)return;if(a.manual){a.manual=false;resume();$('pause').textContent='일시정지';}else{a.manual=true;pause();$('pause').textContent='복귀';}};document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else resume();});
+$('player').onchange=()=>{wardrobe();select();};$('visual').onchange=select;for(const k of artControls)$(k).onchange=select;$('audit').onclick=()=>{try{const sp=active.scene.player,r=atlasAudit(sp),c=$('atlasView'),p=c.getContext('2d');p.clearRect(0,0,512,512);p.imageSmoothingEnabled=false;p.drawImage(sp.atlasImage,0,0,512,512);$('auditInfo').textContent='원본 '+r.size+' · 유효 포즈 '+r.valid+'/16 · 손 레이어 '+(r.grip?'규격 일치':'없음/규격 불일치')+' (픽셀 존재 여부 검사, 자연스러움은 육안 검증)';}catch(e){$('auditInfo').textContent=e.message;}};$('speed').onchange=()=>{active?.clock.setSpeed(performance.now(),+$('speed').value);draw(true);};for(const id of controls.filter(x=>!['player','visual','speed',...artControls].includes(x)))$(id).oninput=()=>{labels();table();draw(true);};
+for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{mode=b.dataset.mode;sync();table();draw(true);};
+$('preset').onclick=()=>{const a=active;if(!a)return;$('wall').value='yes';$('delay').value='0';$('life').value='1800';$('boost').value='30';$('fade').value='70';a.game=newMatch();a.game.since=a.clock.time(performance.now());const found=testCore([a.scene.player],baseScene)[0];$('wallH').value=Math.round(found.wallH*100);$('wallD').value=Math.round(found.wallD*100);labels();table();update();draw(true);status('자유투 기준 일반 BLOCK / 특수 슛 통과 프리셋');};
+$('compare').onclick=()=>{const a=active;if(!a)return;comparison={saved:structuredClone(a.game),initial:structuredClone(a.game),spot:{...a.game.spot},mode,i:0};actual={};mode='normal';sync();launchIdeal();};
+try{roster=await loadRoster();for(const id of ['saemi','lara'])if(roster.has(id))$('player').add(new Option(roster.get(id).name,id));if(!$('player').options.length)throw Error('테스트 선수 없음');const specs=[...$('player').options].map(o=>roster.get(o.value));const results=testCore(specs,baseScene),mt=motionTests(specs,baseScene),ft=fitTests(specs,baseScene);$('tests').textContent=results.map(x=>'PASS · '+x.name+' · 기존 슛 동일 / 블록 / 두 바운드 / 수비 지연 / 3회 실패').concat(mt.map(x=>'PASS · '+x.name+' · 릴리즈 오차 '+x.detachErrorPx.toFixed(4)+'px / 착지 / 블록 연속성 / 관절 길이 · 그립 '+x.gripSamples+'샘플 / 최대 도달 부족 '+x.maximumArmReachErrorRigPx.toFixed(2)+' rig px')).concat(ft.map(x=>'PASS · '+x.name+' · 피팅 '+x.samples+'샘플 / 최대 접점 오차 '+x.maxErrorPx.toFixed(3)+' 화면 px / 왜곡 제한 '+x.bounded+'회')).join('\n');wardrobe();labels();await select();if(active)$('preset').click();}catch(e){status('초기화 실패: '+e.message);}
+</script></body></html>
