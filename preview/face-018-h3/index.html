@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>투바운드 · 코트 헤어 테스트 018-H3</title>
+  <style>
+    * { box-sizing: border-box }
+    [hidden] { display: none !important }
+    /* Safe Area: Toss sets --safe-* (game/toss.js); elsewhere the browser's own insets */
+    body { padding: var(--safe-top, env(safe-area-inset-top, 0px)) var(--safe-right, env(safe-area-inset-right, 0px)) var(--safe-bottom, env(safe-area-inset-bottom, 0px)) var(--safe-left, env(safe-area-inset-left, 0px)) }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+    #sound { background: #193c3b; color: #fff4d3; font-size: 14px; padding: 8px 12px; min-height: 40px }
+    #sound[aria-pressed="false"] { color: #9fb3a8 }
+    #leaderboard,#overLeaderboard { background: #193c3b; color: #fff4d3; min-height: 44px }
+    body { margin: 0; background: #10292a; color: #fff8de; font: 16px system-ui,sans-serif }
+    main { max-width: 520px; margin: auto; padding: 16px }
+    h1 { font-size: 32px; margin: 0 }
+    #home { display: grid; gap: 14px; padding: 24px 0 }
+    canvas { image-rendering: pixelated; width: 100%; aspect-ratio: 4/5; display: block; border-radius: 16px; margin: 14px 0; touch-action: none }
+    button { font: inherit; border: 0; border-radius: 10px; padding: 10px; background: #fff4d3; color: #142d2e }
+    #stage,#creatorStage {margin:0;position:relative;border-radius:16px;overflow:hidden;background:linear-gradient(#1d4846,#122f30)}
+    #stage canvas,#creatorStage canvas {aspect-ratio:240/176;margin:0;border-radius:0}
+    #stage figcaption,#creatorStage figcaption {position:absolute;left:14px;top:12px;max-width:42%;display:grid;gap:4px;text-shadow:0 2px 0 #0b1f20}
+    #stageName,#creatorName {font-size:24px}
+    #stageOutfit {font-size:13px;color:#d8e8d0}
+    #stage,#creatorStage {background:radial-gradient(circle at 58% 70%,rgb(var(--accent,255 193 88)/.22),transparent 62%),linear-gradient(#1d4846,#122f30);transition:background .4s}
+    #roster button[data-custom]::before {content:"★";color:#ffc158;font-size:12px}
+    #customTools {display:flex;gap:6px}
+    #customTools button,#creator .row button,#newPlayer {flex:1;background:#193c3b;color:#fff4d3;min-height:44px}
+    #creator {display:grid;gap:12px;padding:16px 0}
+    #skinCustomize {background:#234942;color:#fff4d3;min-height:44px}
+    #skinFitting {display:flex;align-items:center;gap:16px;margin:0;background:#193c3b;padding:8px 16px;border-radius:12px}
+    #skinFitting canvas {width:auto;height:208px;aspect-ratio:auto;border-radius:0;margin:0;image-rendering:pixelated;background:transparent}
+    #skinFitting[hidden],#skinCustomize[hidden] {display:none}
+    #courtTone {border:0;margin:0;padding:8px 0;display:flex;gap:4px;flex-wrap:wrap}
+    #courtTone[hidden] {display:none}
+    #courtTone button {flex:1;min-height:44px;padding:5px;color:#fff4d3;background:#193c3b;border:2px solid transparent;border-radius:6px;box-shadow:inset 0 -5px var(--swatch)}
+    #courtTone button[aria-pressed="true"] {border-color:#ffc158}
+    #fitReview {display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#193c3b;padding:12px;border-radius:12px}
+    #fitReview[hidden] {display:none}
+    #fitReview label {display:grid;grid-column:1/-1;gap:4px;font-size:14px}
+    #fitReview select {font:inherit;color:#fff4d3;background:#284a42;border:1px solid #52706e;border-radius:6px;min-height:40px;padding:4px}
+    #fitReview canvas {grid-column:1/-1;width:100%;height:auto;aspect-ratio:400/246;margin:0;background:#395757;image-rendering:pixelated}
+    #fitReview div {display:flex;grid-column:1/-1;gap:6px}
+    #fitReview div>* {flex:1;text-align:center}
+    #fitReview button[aria-pressed="true"] {background:#ffc158;color:#142d2e}
+    #creator h2 {margin:0;font-size:22px}
+    #creatorFields {display:grid;gap:10px}
+    #creatorFields fieldset {border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}
+    #creatorFields legend {font-size:14px;margin-bottom:4px}
+    #creatorFields button {flex:1 1 30%;background:#193c3b;color:#fff4d3;border:2px solid transparent;min-height:44px;padding:8px}
+    #creatorFields button[aria-pressed="true"] {border-color:#ffc158;background:#284a42}
+    #creatorFields button.swatch {flex:1 1 22%;font-size:14px;box-shadow:inset 0 -6px 0 var(--swatch)}
+    #creator label {display:grid;gap:4px;font-size:14px}
+    #creator input {font:inherit;padding:10px;border-radius:10px;border:0;background:#fff4d3;color:#142d2e}
+    #creator .row {display:flex;gap:8px}
+    #creator .row .primary,#customTools .primary {background:#ffc158;color:#142d2e;font-weight:700}
+    #stageStats,#creatorStats {display:grid;grid-template-columns:auto 64px auto;gap:3px 6px;align-items:center;font-size:12px;margin-top:4px;color:#e8f0dc}
+    #stageStats span[aria-hidden],#creatorStats span[aria-hidden] {height:6px;border-radius:3px;background:#0b2324;overflow:hidden}
+    #stageStats i,#creatorStats i {display:block;height:100%;background:#ffc158;border-radius:3px;transition:width .3s}
+    #stageStats b,#creatorStats b {font-weight:600;font-size:11px;color:#c9d8c4}
+    #roster {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    #roster button {display:flex;align-items:center;justify-content:center;gap:4px;flex:1;background:#193c3b;color:#fff4d3;border:2px solid transparent;font-weight:700}
+    #roster button[aria-pressed="true"] {border-color:#ffc158;background:#284a42}
+    #costumes {display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+    #costumes button {padding:2px;background:#193c3b;border:2px solid transparent;border-radius:8px}
+    #costumes button[aria-pressed="true"] {border-color:#ffc158;background:#284a42}
+    #costumes[hidden] + #costumeName {display:none}
+    #costumes fieldset {border:0;padding:0;margin:0;width:100%;display:flex;gap:6px}
+    #costumes legend {font-size:14px;margin-bottom:4px}
+    #costumes fieldset button {color:#fff4d3;padding:8px;min-height:44px;flex:1}
+    #costumeName {margin:0;text-align:center;color:#d8e8d0;font-size:14px}
+    .portrait {display:block;width:48px;height:48px;image-rendering:pixelated;background-position:top left;background-repeat:no-repeat}
+    @media (max-width: 480px) {
+      #roster {grid-template-columns:repeat(3,minmax(0,1fr))}
+      #roster button {min-width:0;padding:6px 3px;gap:2px;white-space:nowrap}
+      .portrait {width:40px;height:40px;flex-shrink:0}
+    }
+    .primary { background: #ffc158; font-weight: bold }
+    #shoot { width: 100%; touch-action: none; user-select: none; font-size: 20px; padding: 14px }
+    footer { margin-top: 12px }
+    p { min-height: 1.5em; margin: 8px 0 }
+  </style>
+<meta name="two-bounce-preview" content="31e85003e885236d91afd995e052eda19e19aa7a">
+</head>
+<body>
+  <main>
+    <header><h1>투바운드</h1><button id="sound" type="button" aria-pressed="true">소리 켜짐</button></header>
+    <section id="home">
+      <figure id="stage">
+        <canvas id="preview" width="240" height="176" aria-hidden="true"></canvas>
+        <figcaption><strong id="stageName"></strong><span id="stageOutfit"></span><div id="stageStats"></div></figcaption>
+      </figure>
+      <div id="roster" role="group" aria-label="선수 선택"></div>
+      <button id="skinCustomize" type="button" hidden>외형 커스텀</button>
+      <div id="customTools" hidden><button id="editPlayer" type="button">고치기</button><button id="sharePlayer" type="button">링크 복사</button><button id="deletePlayer" type="button">삭제</button></div>
+      <button id="newPlayer" type="button" disabled>새 선수 만들기</button>
+      <p id="customNote" aria-live="polite"></p>
+      <div id="costumes" role="group" aria-label="의상 선택" hidden></div>
+      <p id="costumeName" aria-live="polite"></p>
+      <fieldset id="courtTone" hidden></fieldset>
+      <section id="fitReview" aria-label="의상 피팅" hidden></section>
+      <strong id="homeRecord"></strong>
+      <button id="leaderboard" type="button" hidden>랭킹 보기</button>
+      <button id="play" class="primary" disabled>선수 불러오는 중</button>
+    </section>
+    <section id="creator" hidden aria-labelledby="creatorTitle">
+      <h2 id="creatorTitle">새 선수 만들기</h2>
+      <figure id="creatorStage">
+        <canvas id="creatorPreview" width="240" height="176" aria-hidden="true"></canvas>
+        <figcaption><strong id="creatorName"></strong><div id="creatorStats"></div></figcaption>
+      </figure>
+      <figure id="skinFitting" hidden><canvas id="skinFittingCanvas" width="88" height="208" aria-label="선택한 체형의 전신 대기 원화"></canvas><figcaption>체형 기준 원화 · 대기 자세</figcaption></figure>
+      <label>이름 (8자까지)<input id="creatorNameInput" maxlength="8" autocomplete="off"></label>
+      <div id="creatorFields"></div>
+      <p id="creatorNote" aria-live="polite"></p>
+      <div class="row"><button id="creatorRandom" type="button">랜덤</button><button id="creatorCancel" type="button">취소</button><button id="creatorSave" type="button" class="primary">저장</button></div>
+    </section>
+    <section id="court" hidden>
+      <strong id="score"></strong><p id="missCount"></p><p id="records"></p>
+      <canvas id="view" width="400" height="500" aria-label="농구 코트와 슛 파워 게이지"></canvas>
+      <p id="status" aria-live="polite"></p>
+      <button id="shoot" class="primary">꾹 눌러 점프슛</button>
+      <section id="gameOver" hidden><h2>게임 오버</h2><p id="result"></p><button id="retry" class="primary">다시 도전</button> <button id="overLeaderboard" type="button" hidden>랭킹 보기</button></section>
+      <footer><button id="leave">게임 종료 후 홈으로</button></footer>
+    </section>
+  <p style="font:12px system-ui;text-align:center;opacity:.75">TEST 018-H3 · 브레이드 연결부 복원 · 31e8500 · <a href="./dev/court-hair-review.html" style="color:inherit">16포즈 헤어 검수</a></p>
+  </main>
+  <script type="module" src="./game/main.js?v=1124548"></script>
+</body>
+</html>
