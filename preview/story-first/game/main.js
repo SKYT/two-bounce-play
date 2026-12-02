@@ -1,16 +1,18 @@
-import {storyProgress, resumeStory, checkpoint} from './story.js?v=4c20393';
-import {enableMannequinReview} from './mannequin.js?v=4c20393';
-import {scene as baseScene, rules} from './defaults.js?v=4c20393';
-import {loadRoster, loadPortraits, addCustomPlayers, addMannequinTrials} from './players.js?v=4c20393';
-import {formsOf, defaultRecipe, validRecipe, recipeData, decodeRecipe, encodeRecipe, migrateRecipe, MAX_CUSTOM} from './custom.js?v=4c20393';
-import {setupCreator} from './creator.js?v=4c20393';
-import {setupHome} from './home.js?v=4c20393';
-import {stored, loadStorage} from './storage.js?v=4c20393';
-import {createPreview} from './preview.js?v=4c20393';
-import {createRenderer} from './render.js?v=4c20393';
-import {newMatch, charge, cancelCharge, release, advance} from './match.js?v=4c20393';
-import {enableAudio, tone, swish, setMuted, isMuted, pauseAudio, resumeAudio} from './audio.js?v=4c20393';
-import {nativeStore, userKey, watchSafeArea, leaderboardReady, submitScore, openLeaderboard, log} from './toss.js?v=4c20393';
+import {episode} from './episodes/first-hoop.js?v=a00226b';
+import {asset} from './version.js?v=a00226b';
+import {storyProgress, resumeStory, checkpoint} from './story.js?v=a00226b';
+import {enableMannequinReview} from './mannequin.js?v=a00226b';
+import {scene as baseScene, rules} from './defaults.js?v=a00226b';
+import {loadRoster, loadPortraits, addCustomPlayers, addMannequinTrials} from './players.js?v=a00226b';
+import {formsOf, defaultRecipe, validRecipe, recipeData, decodeRecipe, encodeRecipe, migrateRecipe, MAX_CUSTOM} from './custom.js?v=a00226b';
+import {setupCreator} from './creator.js?v=a00226b';
+import {setupHome} from './home.js?v=a00226b';
+import {stored, loadStorage} from './storage.js?v=a00226b';
+import {createPreview} from './preview.js?v=a00226b';
+import {createRenderer} from './render.js?v=a00226b';
+import {newMatch, charge, cancelCharge, release, advance} from './match.js?v=a00226b';
+import {enableAudio, tone, swish, setMuted, isMuted, pauseAudio, resumeAudio} from './audio.js?v=a00226b';
+import {nativeStore, userKey, watchSafeArea, leaderboardReady, submitScore, openLeaderboard, log} from './toss.js?v=a00226b';
 
 const el = id => document.getElementById(id);
 const home = el('home'), court = el('court'), canvas = el('view'), button = el('shoot');
@@ -20,7 +22,26 @@ const lobby = el('lobby');
 const storyStart = /** @type {HTMLButtonElement} */ (el('storyStart'));
 const freeStart = /** @type {HTMLButtonElement} */ (el('freeStart'));
 let mode = 'free', returnToLocker = false, resultAt = 0;
+let hintSeen = false, markNextSpot = false;
 let progress = storyProgress(null);
+
+function dialogue(id, lines) {
+  const box = el(id);
+  box.replaceChildren();
+  for (const [speaker,text] of lines) {
+    const row = document.createElement('p'), name = document.createElement('b');
+    name.textContent = speaker;
+    row.append(name, text);
+    box.append(row);
+  }
+  box.hidden = !lines.length;
+}
+el('episodeTitle').textContent = episode.title;
+el('episodeChapter').textContent = episode.chapter;
+el('episodeCover').setAttribute('src', asset(episode.cover, import.meta.url).href);
+el('episodeObjective').textContent = rules.misses+'번 실패하기 전에 '+episode.targetGoals+'골을 넣으세요.';
+dialogue('openingLines', episode.opening);
+
 function saveProgress(attempt, cleared = progress.cleared) {
   progress = {cleared, attempt};
   stored.setStory(progress);
@@ -73,12 +94,20 @@ function reflect(event) {
   status.textContent = messages[event];
   if (mode === 'story') {
     if (event === 'secondBounce' || event === 'freeThrow' || event === 'ready') {
-      if (game.goals) {
+      if (!hintSeen && game.shot && !game.shot.hit && (event === 'secondBounce' || event === 'freeThrow')) {
+        const line = episode.firstMiss[event];
+        if (line?.length) {
+          status.textContent = messages[event]+' · '+line[0]+' “'+line[1]+'”';
+          markNextSpot = true;
+        }
+        hintSeen = true;
+      }
+      if (game.goals >= episode.targetGoals) {
         saveProgress(null, true);
         resultAt = performance.now() + 750;
         button.hidden = true;
         status.textContent = '두 번째 바운드 · 첫 경기 목표 달성!';
-      } else saveProgress(checkpoint(game));
+      } else saveProgress(checkpoint(game, hintSeen));
     }
   }
   updateScore();
@@ -87,8 +116,9 @@ function reflect(event) {
 function finishGame(won) {
   input = null;
   button.hidden = true;
-  el('resultTitle').textContent = mode === 'story' ? (won ? '첫 골 성공!' : '첫 골에 다시 도전하세요') : '게임 오버';
+  el('resultTitle').textContent = mode === 'story' ? (won ? episode.successTitle : episode.failureTitle) : '게임 오버';
   el('result').textContent = game.attempts+'번 슛 · '+game.goals+'골';
+  dialogue('endingLines', mode === 'story' && won ? episode.ending : []);
   el('overLeaderboard').hidden = mode === 'story' || !leaderboardReady();
   el('gameOver').hidden = false;
   retry.focus();
@@ -102,7 +132,7 @@ function frame(now) {
     return;
   }
   if (!resultAt) reflect(advance(game,now,scene.player.releaseMs));
-  draw(game,now);
+  draw(game,now,markNextSpot);
   if (game.phase !== 'over') frameId = requestAnimationFrame(frame);
 }
 
@@ -110,9 +140,12 @@ function startGame(nextMode = mode, resume = false) {
   cancelAnimationFrame(frameId);
   mode = nextMode;
   resultAt = 0;
+  hintSeen = mode === 'story' && resume && !!progress.attempt?.hintSeen;
+  markNextSpot = false;
+  dialogue('endingLines', []);
   game = mode === 'story' ? resumeStory(resume ? progress.attempt : null) : newMatch();
-  if (mode === 'story') saveProgress(checkpoint(game));
-  el('courtMode').textContent = mode === 'story' ? '스토리 · 첫 골 넣기' : '자유 플레이';
+  if (mode === 'story') saveProgress(checkpoint(game, hintSeen));
+  el('courtMode').textContent = mode === 'story' ? '스토리 · '+episode.objective : '자유 플레이';
   lobby.hidden = true;
   matchBest = 0;
   input = null;
@@ -130,6 +163,7 @@ function startGame(nextMode = mode, resume = false) {
 
 function press(id) {
   if (court.hidden || resultAt || input !== null || !charge(game,performance.now())) return false;
+  markNextSpot = false;
   input = id;
   enableAudio();
   status.textContent = '끝에 닿기 전에 놓으세요 · 목표 중앙은 PERFECT';

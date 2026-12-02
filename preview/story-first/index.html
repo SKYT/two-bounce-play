@@ -107,15 +107,20 @@
     #gameOver {border:1px solid #47615f;border-radius:12px;padding:12px;background:#17353a}
     #gameOver h2 {margin:0;color:#ffcf83;font-size:22px}#gameOver p {margin:5px 0 10px}
     #court footer {margin:6px 0 0} #leave {font-size:13px}
+    .dialogue {text-align:left;border-left:2px solid #759f9a;padding:3px 0 3px 12px}
+    .dialogue p,#gameOver .dialogue p {margin:3px 0;min-height:0;line-height:1.5;font-size:15px}
+    .dialogue b {color:#ffcf83;margin-right:.65em}
+    #endingLines {margin:10px 0 14px}
   </style>
 </head>
 <body>
   <main>
     <header><h1>투바운드</h1><button id="sound" type="button" aria-pressed="true">소리 켜짐</button></header>
     <section id="lobby" aria-labelledby="episodeTitle">
-      <figure class="episode"><img src="./game/art/rooftop.webp" alt="" width="820" height="461">
-        <figcaption><span>스토리 · 첫 경기</span><h2 id="episodeTitle">루프톱의 첫 골</h2></figcaption></figure>
-      <div class="brief"><strong>경기 목표</strong><p>세 번 실패하기 전에 첫 골을 넣으세요.</p></div>
+      <figure class="episode"><img id="episodeCover" alt="" width="820" height="461">
+        <figcaption><span id="episodeChapter"></span><h2 id="episodeTitle"></h2></figcaption></figure>
+      <div class="dialogue" id="openingLines" hidden></div>
+      <div class="brief"><strong>경기 목표</strong><p id="episodeObjective"></p></div>
       <button type="button" id="storyStart" class="launch" disabled>선수 불러오는 중</button>
       <div class="secondary"><button type="button" id="freeStart" disabled>자유 플레이</button><button type="button" id="openLocker">선수 꾸미기</button></div>
       <p id="lobbyRecord"></p>
@@ -157,10 +162,10 @@
       <canvas id="view" width="400" height="500" aria-label="농구 코트와 슛 파워 게이지"></canvas>
       <p id="status" aria-live="polite"></p>
       <button id="shoot" class="primary">꾹 눌러 점프슛</button>
-      <section id="gameOver" hidden><h2 id="resultTitle">게임 오버</h2><p id="result"></p><button id="retry" class="primary">다시 도전</button> <button id="resultLocker" type="button">선수 꾸미기</button> <button id="overLeaderboard" type="button" hidden>랭킹 보기</button></section>
+      <section id="gameOver" hidden><h2 id="resultTitle">게임 오버</h2><p id="result"></p><div class="dialogue" id="endingLines" hidden></div><button id="retry" class="primary">다시 도전</button> <button id="resultLocker" type="button">선수 꾸미기</button> <button id="overLeaderboard" type="button" hidden>랭킹 보기</button></section>
       <footer><button id="leave">게임 종료 후 홈으로</button></footer>
     </section>
   </main>
-  <script type="module" src="./game/main.js?v=4c20393"></script>
+  <script type="module" src="./game/main.js?v=a00226b"></script>
 </body>
 </html>

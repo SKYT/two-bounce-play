@@ -1,11 +1,11 @@
-import {fitCanvas} from './canvas-resolution.js?v=4c20393';
-import {loadPlayer} from './player-renderer.js?v=4c20393';
-import {createBallSprite} from './art/ball.js?v=4c20393';
-import {drawCourt} from './art/court.js?v=4c20393';
-import {createHoopLayer} from './art/hoop.js?v=4c20393';
+import {fitCanvas} from './canvas-resolution.js?v=a00226b';
+import {loadPlayer} from './player-renderer.js?v=a00226b';
+import {createBallSprite} from './art/ball.js?v=a00226b';
+import {drawCourt} from './art/court.js?v=a00226b';
+import {createHoopLayer} from './art/hoop.js?v=a00226b';
 
-import {layoutFrame, COURT_SIZE} from './frame.js?v=4c20393';
-export {hitStop} from './frame.js?v=4c20393';
+import {layoutFrame, COURT_SIZE} from './frame.js?v=a00226b';
+export {hitStop} from './frame.js?v=a00226b';
 
 const {width, height} = COURT_SIZE;
 
@@ -74,7 +74,7 @@ export async function createRenderer(canvas, scene, rules) {
   // A mirrored right-hander is a left-hander, so no extra sprites are needed. Text is drawn unmirrored.
   const mirror = scene.player.hand === 'left';
 
-  return function draw(game, now) {
+  return function draw(game, now, markNextSpot = false) {
     const reduced = motion.matches;
     const f = layoutFrame({game, now, scene, rules, actor, reduced});
     fitCanvas(canvas, width, height);
@@ -101,6 +101,16 @@ export async function createRenderer(canvas, scene, rules) {
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.ellipse(f.ripple.x,f.ripple.y,f.ripple.rx,f.ripple.ry,0,0,Math.PI*2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (markNextSpot && game.phase === 'ready') {
+      const point = f.view.floor(game.spot);
+      ctx.save();
+      ctx.strokeStyle = '#ffcc76';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(point.x,point.y,22,7,0,0,Math.PI*2);
       ctx.stroke();
       ctx.restore();
     }

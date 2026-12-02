@@ -1,4 +1,4 @@
-import {asset} from '../version.js?v=4c20393';
+import {asset} from '../version.js?v=a00226b';
 
 export const ball = {
   diameterM: .28,
