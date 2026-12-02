@@ -1,7 +1,7 @@
 // Episode one resumes only at a settled shooting position.
-import {newMatch} from './match.js?v=a00226b';
-import {episode} from './episodes/first-hoop.js?v=a00226b';
-import {rules} from './defaults.js?v=a00226b';
+import {newMatch} from './match.js?v=f3b4fd7';
+import {episode} from './episodes/first-hoop.js?v=f3b4fd7';
+import {rules} from './defaults.js?v=f3b4fd7';
 
 export function storyProgress(data) {
   const cleared = data?.cleared === true;

@@ -1,10 +1,10 @@
 // Home screen: player cards, outfit buttons and the remembered choice. It knows nothing about the match.
-import {initialPlayer, costumesOf, initialCostume, outfitArt, prefetchWardrobe} from './players.js?v=a00226b';
+import {initialPlayer, costumesOf, initialCostume, outfitArt, prefetchWardrobe} from './players.js?v=f3b4fd7';
 
-import {SKIN_TONES} from './skin.js?v=a00226b';
-import {setupFitReview} from './fit-review.js?v=a00226b';
-import {stored} from './storage.js?v=a00226b';
-import {rosterBars} from './stats.js?v=a00226b';
+import {SKIN_TONES} from './skin.js?v=f3b4fd7';
+import {setupFitReview} from './fit-review.js?v=f3b4fd7';
+import {stored} from './storage.js?v=f3b4fd7';
+import {rosterBars} from './stats.js?v=f3b4fd7';
 
 // Jump height and release speed under the stage name, as bars scaled to the roster plus the real numbers.
 export function showStats(box, stats) {
@@ -179,8 +179,10 @@ export function setupHome({roster, portraits, preview, stageName, stageOutfit, s
     if (turn !== latest) return; // a newer choice was made while this outfit was being built
     if (!art) return onChoose(null, retry);
     if (review && base.mannequin && base.courtWardrobe) {
-      const bare = costume === 'gray' ? art : await outfitArt(base, 'gray', toneOf(base));
+      let bare;
+      try { bare = costume === 'gray' ? art : await outfitArt(base, 'gray', toneOf(base)); } catch { bare = null; }
       if (turn !== latest) return;
+      if (!bare) return onChoose(null, retry);
       review.show(base, costume, bare.atlasImage, art.atlasImage, value => choose(id, true, value), toneOf(base));
       if (!remember && location.hash === '#fitReview') (toneBox ?? reviewRoot).scrollIntoView({block: 'start'});
     }
@@ -192,6 +194,7 @@ export function setupHome({roster, portraits, preview, stageName, stageOutfit, s
       preview.show({...base, ...art}).catch(() => {});
     }
     const ready = await onChoose({...base, ...art}, retry, costumesOf(base).find(c => c.id === costume));
+    if (turn !== latest) return;
     if (ready) prefetchWardrobe(base);
     if (ready && remember) {
       stored.setPlayer(id);

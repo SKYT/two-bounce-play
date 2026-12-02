@@ -1,18 +1,18 @@
-import {episode} from './episodes/first-hoop.js?v=a00226b';
-import {asset} from './version.js?v=a00226b';
-import {storyProgress, resumeStory, checkpoint} from './story.js?v=a00226b';
-import {enableMannequinReview} from './mannequin.js?v=a00226b';
-import {scene as baseScene, rules} from './defaults.js?v=a00226b';
-import {loadRoster, loadPortraits, addCustomPlayers, addMannequinTrials} from './players.js?v=a00226b';
-import {formsOf, defaultRecipe, validRecipe, recipeData, decodeRecipe, encodeRecipe, migrateRecipe, MAX_CUSTOM} from './custom.js?v=a00226b';
-import {setupCreator} from './creator.js?v=a00226b';
-import {setupHome} from './home.js?v=a00226b';
-import {stored, loadStorage} from './storage.js?v=a00226b';
-import {createPreview} from './preview.js?v=a00226b';
-import {createRenderer} from './render.js?v=a00226b';
-import {newMatch, charge, cancelCharge, release, advance} from './match.js?v=a00226b';
-import {enableAudio, tone, swish, setMuted, isMuted, pauseAudio, resumeAudio} from './audio.js?v=a00226b';
-import {nativeStore, userKey, watchSafeArea, leaderboardReady, submitScore, openLeaderboard, log} from './toss.js?v=a00226b';
+import {episode} from './episodes/first-hoop.js?v=f3b4fd7';
+import {asset} from './version.js?v=f3b4fd7';
+import {storyProgress, resumeStory, checkpoint} from './story.js?v=f3b4fd7';
+import {enableMannequinReview} from './mannequin.js?v=f3b4fd7';
+import {scene as baseScene, rules} from './defaults.js?v=f3b4fd7';
+import {loadRoster, loadPortraits, addCustomPlayers, addMannequinTrials} from './players.js?v=f3b4fd7';
+import {formsOf, defaultRecipe, validRecipe, recipeData, decodeRecipe, encodeRecipe, migrateRecipe, MAX_CUSTOM} from './custom.js?v=f3b4fd7';
+import {setupCreator} from './creator.js?v=f3b4fd7';
+import {setupHome} from './home.js?v=f3b4fd7';
+import {stored, loadStorage, flush} from './storage.js?v=f3b4fd7';
+import {createPreview} from './preview.js?v=f3b4fd7';
+import {createRenderer} from './render.js?v=f3b4fd7';
+import {newMatch, charge, cancelCharge, release, advance} from './match.js?v=f3b4fd7';
+import {enableAudio, tone, swish, setMuted, isMuted, pauseAudio, resumeAudio} from './audio.js?v=f3b4fd7';
+import {nativeStore, userKey, watchSafeArea, leaderboardReady, submitScore, openLeaderboard, log} from './toss.js?v=f3b4fd7';
 
 const el = id => document.getElementById(id);
 const home = el('home'), court = el('court'), canvas = el('view'), button = el('shoot');
@@ -45,6 +45,8 @@ dialogue('openingLines', episode.opening);
 function saveProgress(attempt, cleared = progress.cleared) {
   progress = {cleared, attempt};
   stored.setStory(progress);
+  // A settled story checkpoint must reach native storage without waiting for the debounce.
+  void flush();
 }
 function storyLabel() {
   if (progress.attempt) return '스토리 이어하기';
@@ -58,7 +60,7 @@ let scene = baseScene;
 function updateScore() {
   el('score').textContent = game.goals+' / '+game.attempts+' 슛';
   el('missCount').textContent = '실패 '+game.misses+' / '+rules.misses;
-  el('records').textContent = '현재 '+game.streak+'연속 · 최고 '+best+'연속';
+  el('records').textContent = mode === 'story' ? '목표 '+episode.targetGoals+'골' : '현재 '+game.streak+'연속 · 최고 '+best+'연속';
 }
 
 function reflect(event) {
@@ -137,6 +139,7 @@ function frame(now) {
 }
 
 function startGame(nextMode = mode, resume = false) {
+  if (!draw) return;
   cancelAnimationFrame(frameId);
   mode = nextMode;
   resultAt = 0;

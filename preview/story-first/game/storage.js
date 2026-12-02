@@ -23,6 +23,7 @@ const FLUSH_MS = 400;
 /** @type {Map<string, string> | null} */
 let memory = null;      // set when the native storage is in use
 let native = null, saveKey = SAVE, timer = null;
+let pending = Promise.resolve();
 
 function local(fn, fallback = null) {
   try { return fn(globalThis.localStorage); } catch { return fallback; }
@@ -43,7 +44,10 @@ export function flush() {
   clearTimeout(timer);
   timer = null;
   if (!memory || !native) return Promise.resolve();
-  return native.set(saveKey, JSON.stringify(Object.fromEntries(memory)));
+  const target = native, key = saveKey, snapshot = JSON.stringify(Object.fromEntries(memory));
+  // A slow older bridge write must not overwrite a newer checkpoint.
+  pending = pending.then(() => target.set(key, snapshot)).catch(() => {});
+  return pending;
 }
 
 function parse(text) {
@@ -76,6 +80,8 @@ export async function loadStorage(nativeStore, user) {
   if (moved && memory.size) await flush();
   if (typeof document !== 'undefined')
     document.addEventListener('visibilitychange', () => { if (document.hidden && timer) flush(); });
+  if (typeof window !== 'undefined')
+    window.addEventListener('pagehide', () => { if (timer) flush(); });
   return true;
 }
 
