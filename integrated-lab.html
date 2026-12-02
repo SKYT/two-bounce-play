@@ -113,9 +113,12 @@ function advanceIntegrated(game,now,s){const shot=game.shot,g=shot?.special,bloc
  if(ev==='miss'&&blocked)return 'block';return ev;
 }
 function projectBall(view,p,s){const q=view.project(p.x,p.y);return {x:q.x,y:q.y-p.z*view.lift/s.hoop.heightM};}
+// Keep the same actor identity across frames so frame.js can cache landingMs.
+const boostActors=new WeakMap();
+function boostActor(actor,spec,boost){let e=boostActors.get(actor);if(!e||e.boost!==boost){const proxy={...actor,pose(state,t){const p=actor.pose(state,t);return state==='flight'?{...p,lift:p.lift+boost*spec.standingPixels/spec.heightM*jumpFraction(spec,t)}:p;}};e={boost,proxy};boostActors.set(actor,e);}return e.proxy;}
 function integratedFrame({game,now,scene,rules,actor,reduced,config}){
  const shot=game.shot,g=shot?.special,phase=game.phase,flight=phase==='flight'&&g,bounce=phase==='bounce'&&g,age=Math.max(0,now-game.since),vertical=Math.sqrt(1-scene.camera.depth**2);
- const boosted=flight&&g.c.mode==='high'?{...actor,pose(state,t){const p=actor.pose(state,t);return state==='flight'?{...p,lift:p.lift+g.c.boost*scene.player.standingPixels/scene.player.heightM*jumpFraction(scene.player,t)}:p;}}:actor;
+ const boosted=flight&&g.c.mode==='high'?boostActor(actor,scene.player,g.c.boost):actor;
  const startSpot=bounce&&g.back?logical(g.feet,scene):game.spot;
  const f=layoutFrame({game:startSpot===game.spot?game:{...game,spot:startSpot},now,scene,rules,actor:boosted,reduced});
  f.wall=g&&(flight||bounce)?g.wall:wallGeometry(game.spot,scene,config.shot);
