@@ -1,0 +1,217 @@
+{
+  "name": "여성 · 건강 볼륨 (라라 기준 폼)",
+  "skin": {
+    "mask": "skin-mask.png",
+    "fitting": "fitting-idle.webp",
+    "fittingMask": "fitting-mask.png",
+    "accessoryFitting": "accessory-fitting.json",
+    "court": {
+      "sheet": "court-poses.webp",
+      "grip": "court-grip.png",
+      "skinMask": "sportswear/skin.png",
+      "wardrobe": {
+        "top": {
+          "sports-bra": {
+            "name": "스포츠 브라",
+            "sheet": "sportswear/sports-bra.webp"
+          },
+          "tank": {
+            "name": "나시",
+            "sheet": "sportswear/tank.webp"
+          },
+          "compression-top": {
+            "name": "레깅스 상의",
+            "sheet": "sportswear/compression-top.webp"
+          },
+          "crop": {
+            "name": "7부 크롭티",
+            "sheet": "sportswear/crop.webp"
+          }
+        },
+        "bottom": {
+          "sports-briefs": {
+            "name": "스포츠팬티",
+            "sheet": "sportswear/sports-briefs.webp"
+          },
+          "dolphin": {
+            "name": "돌핀팬츠",
+            "sheet": "sportswear/dolphin.webp"
+          },
+          "leggings": {
+            "name": "레깅스 하의",
+            "sheet": "sportswear/leggings.webp"
+          },
+          "skirt": {
+            "name": "테니스스커트",
+            "sheet": "sportswear/skirt.webp"
+          },
+          "track-pants": {
+            "name": "트랙팬츠",
+            "sheet": "sportswear/track-pants.webp"
+          }
+        }
+      },
+      "presets": [
+        [
+          "sports-bra",
+          "sports-briefs"
+        ],
+        [
+          "tank",
+          "dolphin"
+        ],
+        [
+          "compression-top",
+          "leggings"
+        ],
+        [
+          "crop",
+          "skirt"
+        ],
+        [
+          "crop",
+          "track-pants"
+        ],
+        [
+          "compression-top",
+          "track-pants"
+        ]
+      ],
+      "hands": [
+        [
+          79,
+          52
+        ],
+        [
+          79,
+          56
+        ],
+        [
+          78,
+          69
+        ],
+        [
+          83,
+          25
+        ],
+        [
+          87,
+          23
+        ],
+        [
+          99,
+          15
+        ],
+        [
+          101,
+          16
+        ],
+        [
+          88,
+          74
+        ],
+        [
+          82,
+          45
+        ],
+        [
+          81,
+          25
+        ],
+        [
+          70,
+          15
+        ],
+        [
+          87,
+          60
+        ],
+        [
+          87,
+          53
+        ],
+        [
+          85,
+          55
+        ],
+        [
+          93,
+          49
+        ],
+        [
+          92,
+          49
+        ]
+      ]
+    }
+  },
+  "accessoryMask": "accessory-mask.json",
+  "detailScale": 2,
+  "body": "body.webp",
+  "defaultHead": "head",
+  "heads": {
+    "head": {
+      "name": "갈색 하이 포니테일 · 아이보리 헤어밴드",
+      "sheet": "head-detail.webp",
+      "mask": "head-mask.png"
+    },
+    "braid": {
+      "name": "흑갈색 외줄 땋은 머리 · 진홍 끈",
+      "sheet": "heads/braid.webp",
+      "mask": "heads/braid-mask.png"
+    }
+  },
+  "tops": {
+    "cherry": {
+      "name": "체리 탱크톱",
+      "sheet": "cherry.webp",
+      "motionMask": "motion/cherry.webp",
+      "tucked": true
+    },
+    "mint": {
+      "name": "네이비 민트 크롭티",
+      "sheet": "mint.webp",
+      "detailSheet": "mint-detail.webp",
+      "dyePalette": [
+        "171527",
+        "211e33",
+        "2b273f",
+        "352f49",
+        "3e3754",
+        "4a435e",
+        "5c546c"
+      ],
+      "motionMask": "motion/mint.webp",
+      "tucked": true
+    },
+    "crimson": {
+      "name": "진홍 크롭탑",
+      "sheet": "crimson.webp",
+      "motionMask": "motion/crimson.webp",
+      "tucked": true
+    }
+  },
+  "bottoms": {
+    "pleats": {
+      "name": "플리츠스커트",
+      "sheet": "pleats.webp"
+    },
+    "graphite": {
+      "name": "그래파이트 트랙팬츠",
+      "sheet": "graphite.webp"
+    },
+    "leggings": {
+      "name": "진홍 라인 레깅스",
+      "sheet": "leggings.webp"
+    }
+  },
+  "layers": {
+    "front": "layers/front.png",
+    "grip": "layers/grip.png",
+    "arms": {
+      "ballArm": "FFFFFFFBFBFBFFBF",
+      "guideArm": "FFFBBFFFBFFFFBFF"
+    }
+  },
+  "faceCatalog": "face-parts.json"
+}
