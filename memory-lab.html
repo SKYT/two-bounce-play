@@ -1,0 +1,117 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Two Bounce · Memory Lab</title><style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101820;color:#edf5f7;font:14px system-ui}main{max-width:850px;margin:auto;padding:14px}h1{font-size:26px;margin:4px 0}h2{font-size:17px;margin:0 0 10px}p{line-height:1.6;color:#a9bcc9}.tag{color:#81e1b6;font-size:11px;letter-spacing:2px;font-weight:bold}.panel{background:#192731;border:1px solid #364957;border-radius:14px;margin:12px 0;padding:14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}label{display:grid;gap:5px;font-size:12px;color:#a9bcc9}select,button{font:inherit;color:#edf5f7;background:#10212b;border:1px solid #364957;padding:11px;border-radius:8px;min-width:0}button{cursor:pointer}button.primary{background:#81e1b6;color:#102720;font-weight:700}button:disabled{opacity:.5}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1}progress{width:100%;accent-color:#81e1b6}.status{color:#81e1b6;min-height:30px}table{border-collapse:collapse;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:8px 6px;border-bottom:1px solid #364957}th:first-child,td:first-child{text-align:left}.scroll{overflow-x:auto}canvas{width:100%;max-width:160px;image-rendering:pixelated;background:#142a30;border-radius:10px;display:block;margin:10px auto}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px monospace;color:#b6cbd8}a{color:#81e1b6}small{color:#a9bcc9}
+</style></head><body><main><div class="tag">TWO BOUNCE / ENGINE LAB 02</div><h1>의상 메모리 최적화</h1><p>공개 엔진의 실제 buildOutfit 픽셀 합성을 그대로 사용합니다. A: 기존 정책(원본 무제한, 의상 16개) / B: 바이트 제한 LRU, 사용 중 리소스 보호, URL 해제. 기존 게임 변경 없음.</p>
+<section class="panel"><h2>실험 설정</h2><div class="grid"><label>선수<select id="player"></select></label><label>의상 수 상한<select id="count"><option>4</option><option selected>8</option><option>12</option><option>16</option><option>25</option></select></label><label>반복 횟수<select id="repeat"><option>1</option><option selected>2</option><option>3</option></select></label><label>원본 / 합성 각 캐시 상한<select id="budget"><option>16</option><option selected>32</option><option>48</option><option>64</option></select></label><label>썸네일 PNG<select id="png"><option value="yes">Object URL 생성 포함</option><option value="no">시트만</option></select></label><label>측정 순서<select id="order"><option value="AB">A → B</option><option value="BA">B → A</option></select></label></div><div class="actions"><button id="run" class="primary" disabled>메모리 A/B 테스트</button><button id="stop" disabled>중단</button></div><p id="status" class="status" role="status">초기화 중</p><progress id="progress" max="1" value="0"></progress><canvas id="sample" width="128" height="128"></canvas><small>현재 의상의 첫 포즈. 원본 해상도는 유지합니다.</small></section>
+<section class="panel"><h2>측정 결과</h2><div class="scroll"><table><thead><tr><th>항목</th><th>A 기존</th><th>B 개선</th></tr></thead><tbody id="result"><tr><td colspan="3">측정 전</td></tr></tbody></table></div><p id="summary"></p><small>캐시가 소유한 RGBA / Canvas 픽셀 바이트와 생성된 PNG Blob 크기만 집계합니다. GPU, WebView, 임시 버퍼, GC 지연은 미포함. 캐시 상한은 활성 요청 처리 중 일시 초과할 수 있으며 해제 후 다시 제한됩니다. A/B는 별도 캐시를 사용하되 HTTP 캐시 공유로 순서 영향이 있을 수 있습니다.</small></section>
+<section class="panel"><h2>자동 회귀 검사</h2><pre id="tests"></pre><div class="actions"><button id="copy" disabled>결과 JSON 복사</button><button id="save" disabled>결과 JSON 저장</button></div><p><a href="./performance-lab.html">STEP 1 성능 측정실</a> · <a href="./">기존 게임</a></p></section></main><script type="module">
+import {loadRoster,costumesOf} from './game/players.js?v=28d8d0e';
+import {buildOutfit} from './game/compose.js?v=28d8d0e';
+
+class ByteCache {
+ constructor({budget=Infinity,limit=Infinity,dispose=()=>{}}={}){this.budget=budget;this.limit=limit;this.dispose=dispose;this.entries=new Map();this.bytes=0;this.peak=0;this.hits=0;this.misses=0;this.evictions=0;}
+ async acquire(key,make,size){
+  let e=this.entries.get(key);
+  if(e){this.hits++;this.entries.delete(key);this.entries.set(key,e);}
+  else{
+   this.misses++;e={refs:0,ready:false,bytes:0,value:null,promise:null};
+   this.entries.set(key,e);
+   e.promise=Promise.resolve().then(make).then(v=>{
+    e.value=v;e.bytes=size(v);e.ready=true;this.bytes+=e.bytes;this.peak=Math.max(this.peak,this.bytes);this.trim();return v;
+   }).catch(err=>{if(this.entries.get(key)===e)this.entries.delete(key);throw err;});
+  }
+  e.refs++;
+  try{const value=await e.promise;let released=false;return {value,release:()=>{if(released)return;released=true;e.refs--;this.trim();}};}
+  catch(err){e.refs--;throw err;}
+ }
+ trim(){
+  while(this.bytes>this.budget||this.entries.size>this.limit){
+   const found=[...this.entries].find(([,e])=>e.ready&&!e.refs);
+   if(!found)break;
+   const [k,e]=found;this.entries.delete(k);this.bytes-=e.bytes;this.evictions++;this.dispose(e.value);
+  }
+ }
+ clear(){if([...this.entries.values()].some(e=>e.refs||!e.ready))throw Error('active cache leases');for(const e of this.entries.values())this.dispose(e.value);this.entries.clear();this.bytes=0;}
+ stats(){return {bytes:this.bytes,peak:this.peak,entries:this.entries.size,hits:this.hits,misses:this.misses,evictions:this.evictions};}
+}
+async function cacheTests(){
+ const assert=(v,m)=>{if(!v)throw Error(m);};let disposed=[];
+ const c=new ByteCache({budget:8,dispose:v=>disposed.push(v.id)}),make=id=>()=>({id,n:4}),size=v=>v.n;
+ let a=await c.acquire('a',make('a'),size);a.release();let b=await c.acquire('b',make('b'),size);b.release();
+ a=await c.acquire('a',make('a'),size);a.release();let d=await c.acquire('d',make('d'),size);d.release();
+ assert(disposed.join()==='b','LRU order');assert(c.bytes===8,'budget');
+ a=await c.acquire('a',make('a'),size);let x=await c.acquire('x',()=>({id:'x',n:12}),size);
+ assert(c.entries.has('a')&&c.entries.has('x')&&c.bytes===16,'active lease protection');x.release();assert(!c.entries.has('x'),'oversize release');a.release();
+ let builds=0;const f=()=>{builds++;return {id:'p',n:4};};const [p,q]=await Promise.all([c.acquire('p',f,size),c.acquire('p',f,size)]);assert(builds===1&&p.value===q.value,'pending dedup');p.release();q.release();
+ try{await c.acquire('error',()=>{throw Error('expected')},size);}catch{}
+ let ok=await c.acquire('error',make('retry'),size);assert(ok.value.id==='retry','retry after failure');ok.release();c.clear();assert(c.bytes===0&&c.entries.size===0,'clear');
+ const u=new ByteCache({limit:1,dispose:v=>v.close()});let closed=0;const v=()=>({close(){closed++}});let one=await u.acquire('1',v,()=>4);one.release();let two=await u.acquire('2',v,()=>4);assert(closed===1,'dispose on eviction');two.release();u.clear();assert(closed===2,'dispose on clear');
+ return ['LRU / byte budget','active lease / oversized entry','pending deduplication','failed request retry','clear and disposal'];
+}
+
+const $=id=>document.getElementById(id),M=1048576;
+let roster,busy=false,cancelled=false,report=null;
+const fmt=v=>Number.isFinite(v)?v.toFixed(2):'—',avg=a=>a.reduce((s,v)=>s+v,0)/Math.max(1,a.length),p95=a=>[...a].sort((x,y)=>x-y)[Math.max(0,Math.ceil(a.length*.95)-1)]??0;
+const status=s=>$('status').textContent=s;
+function check(){if(cancelled||document.hidden)throw Error('측정 중단');}
+function lock(v){busy=v;for(const id of ['run','player','count','repeat','budget','png','order'])$(id).disabled=v;$('stop').disabled=!v;}
+$('stop').onclick=()=>{cancelled=true;status('중단 요청');};document.addEventListener('visibilitychange',()=>{if(document.hidden&&busy)cancelled=true;});
+const pause=()=>new Promise(r=>setTimeout(r,0));
+async function decode(url){
+ const res=await fetch(url);if(!res.ok)throw Error('image '+res.status);
+ const b=await createImageBitmap(await res.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
+ let c;try{c=typeof OffscreenCanvas==='function'?new OffscreenCanvas(b.width,b.height):Object.assign(document.createElement('canvas'),{width:b.width,height:b.height});const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(b,0,0);return {width:b.width,height:b.height,data:x.getImageData(0,0,b.width,b.height).data};}finally{b.close();if(c)c.width=c.height=0;}
+}
+const canvasFor=i=>{if(!i)return null;const c=document.createElement('canvas');c.width=i.width;c.height=i.height;c.getContext('2d').putImageData(new ImageData(i.data,i.width,i.height),0,0);return c;};
+const pixels=c=>c?c.width*c.height*4:0;
+const pngBlob=c=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('PNG encoding failed')),'image/png'));
+async function digest(i){
+ if(!i)return null;const hash=await crypto.subtle.digest('SHA-256',i.data);return [i.width,i.height,Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')];
+}
+function engine(candidate,budget){
+ const urls=new Map();let urlBytes=0,peakUrls=0,revoked=0;
+ const freeURL=v=>{if(v.url&&urls.has(v.url)){URL.revokeObjectURL(v.url);urlBytes-=urls.get(v.url);urls.delete(v.url);revoked++;v.url=null;}};
+ const raw=new ByteCache({budget:candidate?budget:Infinity});
+ const outfits=new ByteCache({budget:candidate?budget:Infinity,limit:candidate?Infinity:16,dispose:v=>{if(candidate)freeURL(v);for(const c of [v.sheet,v.grip,v.motion])if(c)c.width=c.height=0;}});
+ async function make(form,outfit,png){
+  const u=form.urls,head=outfit.head??form.defaultHead;
+  const defs=[['body',u.body],['top',u.tops[outfit.top]],['bottom',u.bottoms[outfit.bottom]],['head',u.heads[head]],['headMask',u.headMasks[head]],['motionMask',u.motionMasks[outfit.top]],['front',u.front],['grip',u.grip]];
+  const loaded=await Promise.allSettled(defs.map(async ([name,url])=>[name,url?await raw.acquire(url.href,()=>decode(url),v=>v.data.byteLength):null]));
+  const holds=loaded.filter(r=>r.status==='fulfilled').map(r=>r.value);
+  let built;try{const err=loaded.find(r=>r.status==='rejected');if(err)throw err.reason;const p=Object.fromEntries(holds.map(([k,v])=>[k,v?.value??null]));
+   const map=(k,v)=>v?{[k]:v}:{};
+   built=buildOutfit({...form,images:{body:p.body,tops:map(outfit.top,p.top),bottoms:map(outfit.bottom,p.bottom),heads:map(head,p.head),headMasks:map(head,p.headMask),motionMasks:map(outfit.top,p.motionMask),front:p.front,grip:p.grip}},outfit);
+  }finally{for(const [,h] of holds)h?.release();}
+  const hashes=await Promise.all([built.sheet,built.grip,built.motion].map(digest));
+  const v={sheet:canvasFor(built.sheet),grip:canvasFor(built.grip),motion:canvasFor(built.motion),hashes,url:null};
+  if(png){const b=await pngBlob(v.sheet);v.url=URL.createObjectURL(b);urls.set(v.url,b.size);urlBytes+=b.size;peakUrls=Math.max(peakUrls,urlBytes);}
+  return v;
+ }
+ return {
+  get:(form,o,png)=>outfits.acquire(JSON.stringify([form.base.href,o.top,o.bottom,o.head??'',o.colors??{},png]),()=>make(form,o,png),v=>pixels(v.sheet)+pixels(v.grip)+pixels(v.motion)),
+  stats:()=>({raw:raw.stats(),outfits:outfits.stats(),urlBytes,peakUrls,urlCount:urls.size,revoked}),
+  clear(){outfits.clear();raw.clear();for(const [url] of urls){URL.revokeObjectURL(url);revoked++;}urls.clear();urlBytes=0;}
+ };
+}
+function thumb(v,spec){const c=$('sample'),p=c.getContext('2d');p.clearRect(0,0,128,128);p.imageSmoothingEnabled=false;p.drawImage(v.sheet,0,0,spec.cellSize,spec.cellSize,0,0,128,128);}
+async function runMode(name,spec,list,reps,budget,png,offset){
+ const e=engine(name==='B',budget),times=[],hashes={},passes=[];let peakCombined=0;
+ try{
+ for(let r=0;r<reps;r++){let pass=[];
+ for(let i=0;i<list.length;i++){
+  check();await pause();check();const o=list[i],start=performance.now(),h=await e.get(spec.composed,o,png);const elapsed=performance.now()-start;
+  try{check();pass.push(elapsed);times.push(elapsed);const key=JSON.stringify(h.value.hashes);if(hashes[o.id]&&hashes[o.id]!==key)throw Error('pixel mismatch within mode');hashes[o.id]=key;thumb(h.value,spec);const s=e.stats();peakCombined=Math.max(peakCombined,s.raw.bytes+s.outfits.bytes+s.urlBytes);}
+  finally{h.release();}
+  $('progress').value=(offset+(r*list.length+i+1)/(reps*list.length))/2;status(name+' · '+(r+1)+'/'+reps+' 회차 · '+(i+1)+'/'+list.length);
+ }
+ passes.push({pass:r+1,mean:avg(pass),p95:p95(pass)});
+ }
+ const stats=e.stats();return {stats,hashes,passes,mean:avg(times),p95:p95(times),peakCombined,requests:times.length};
+ }finally{e.clear();}
+}
+const fields=[['원본 캐시 MiB',x=>x.stats.raw.bytes/M],['합성 캐시 MiB',x=>x.stats.outfits.bytes/M],['PNG Blob MiB',x=>x.stats.urlBytes/M],['PNG URL 개수',x=>x.stats.urlCount],['원본 캐시 최대 MiB',x=>x.stats.raw.peak/M],['합성 캐시 최대 MiB',x=>x.stats.outfits.peak/M],['요청 완료 시 최대 합계 MiB',x=>x.peakCombined/M],['합성 캐시 적중',x=>x.stats.outfits.hits],['합성 캐시 제거',x=>x.stats.outfits.evictions],['원본 캐시 제거',x=>x.stats.raw.evictions],['URL 해제',x=>x.stats.revoked],['평균 요청 ms (SHA 포함)',x=>x.mean],['P95 요청 ms (SHA 포함)',x=>x.p95]];
+function table(a,b){$('result').replaceChildren(...fields.map(([label,f])=>{const tr=document.createElement('tr');for(const s of [label,fmt(f(a)),fmt(f(b))]){let td=document.createElement('td');td.textContent=s;tr.append(td);}return tr;}));}
+$('run').onclick=async()=>{if(busy)return;lock(true);cancelled=false;report=null;$('copy').disabled=$('save').disabled=true;$('progress').value=0;$('summary').textContent='';try{const spec=roster.get($('player').value),list=costumesOf(spec).slice(0,Number($('count').value)),reps=Number($('repeat').value),budget=Number($('budget').value)*M,png=$('png').value==='yes',order=$('order').value,out={};for(let i=0;i<2;i++)out[order[i]]=await runMode(order[i],spec,list,reps,budget,png,i);const a=out.A,b=out.B,same=list.every(o=>a.hashes[o.id]===b.hashes[o.id]);table(a,b);const end=x=>x.stats.raw.bytes+x.stats.outfits.bytes+x.stats.urlBytes;const savings=end(a)?100*(1-end(b)/end(a)):0;const limited=b.stats.raw.bytes<=budget&&b.stats.outfits.bytes<=budget;report={version:1,baseline:'public 28d8d0e',player:spec.id,outfits:list.length,reps,budget,png,order,pixelParity:same,budgetPass:limited,retainedReductionPct:savings,...out,userAgent:navigator.userAgent};$('summary').textContent='픽셀 SHA-256 동일: '+(same?'PASS':'FAIL')+' · 해제 후 용량 상한: '+(limited?'PASS':'FAIL')+' · 종료 시 추정 캐시 메모리 감소 '+fmt(savings)+'%';status(same&&limited?'A/B 및 회귀 검증 완료':'검증 실패 · JSON 확인');$('copy').disabled=$('save').disabled=false;}catch(e){status(String(e.message||e));}finally{lock(false);}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(report,null,2));status('JSON 복사 완료');}catch{status('복사 실패 · JSON 저장 사용');}};
+$('save').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='two-bounce-memory.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+try{const tests=await cacheTests();$('tests').textContent=tests.map(t=>'PASS · '+t).join('\n');roster=await loadRoster();for(const [id,s] of roster)if(s.composed)$('player').add(new Option(s.name,id));if([...$('player').options].some(o=>o.value==='saemi'))$('player').value='saemi';if(!$('player').options.length)throw Error('합성형 선수 없음');$('run').disabled=false;status('준비 완료');}catch(e){status('초기화 실패: '+e.message);}
+</script></body></html>
