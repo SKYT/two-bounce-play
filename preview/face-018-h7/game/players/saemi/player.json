@@ -1,0 +1,22 @@
+{
+  "name": "쌔미",
+  "status": "original",
+  "notes": "여성 노말 체형의 기준 선수. 시트는 게임이 game/forms/female-normal의 부품으로 실시간 합성한다. 원래 시트(atlas.webp)는 폼 검사 기준(sourceSheet)으로 남긴다.",
+  "form": "female-normal",
+  "head": "saemi",
+  "heightM": 1.76,
+  "strideM": 1.22,
+  "releaseMs": 230,
+  "jump": {
+    "startMs": 20,
+    "durationMs": 420,
+    "peakPixels": 27
+  },
+  "sourceSheet": "atlas.webp",
+  "wardrobe": {
+    "top": ["saemi-top","basic-top","cherry","mint","crimson"],
+    "bottom": ["saemi-bottom","basic-bottom","pleats","graphite","leggings"]
+  },
+  "mannequinTrial": true,
+  "useShotRig": true
+}
