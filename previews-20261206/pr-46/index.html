@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="two-bounce-revision" content="1423b8a457f84cd39e1f7cca0f3f539336e73276"><title>투바운드 · 경기 중 아이템</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#10292a;color:#fff8de;font:16px system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}main{margin:auto}header h1{margin:6px 0;font-size:32px}button{font:inherit;border:0;border-radius:10px;padding:10px;color:#142d2e;background:#fff4d3;cursor:pointer}.primary,.launch{background:#ffc158;font-weight:700}canvas{image-rendering:pixelated;aspect-ratio:4/5;display:block;margin:0 auto;border-radius:10px;touch-action:none}#shoot{width:100%;touch-action:none;user-select:none;font-size:20px}.scorebar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;font-size:14px}#gameOver h2,#gameOver p{margin:5px 0}#retry{min-height:44px}dialog{max-height:90dvh;overflow:auto}
+    #simpleHome {display:grid;gap:10px;margin:clamp(36px,14vh,150px) auto 0;width:min(100%,300px)}
+    #simpleHome button {width:100%;min-height:50px}
+    #simpleSettings {display:grid;gap:8px}
+    html:has(body[data-simple-start]),body[data-simple-start] {height:100%;overflow:hidden;overscroll-behavior:none}
+    body[data-simple-start] {height:100dvh}
+    body[data-simple-start] main {height:100%;max-width:720px;padding:8px 12px}
+    body[data-simple-start] main:has(#court:not([hidden])) > header {display:none}
+    body[data-simple-start] #court {padding:0;display:flex;flex-direction:column;align-items:stretch;height:100%;gap:4px}
+    body[data-simple-start] #leave {align-self:flex-start;padding:6px 12px;min-height:44px}
+    body[data-simple-start] #view {width:min(100%,max(72px,calc((100dvh - 205px - var(--safe-top,env(safe-area-inset-top,0px)) - var(--safe-bottom,env(safe-area-inset-bottom,0px))) * .8)));flex:none}
+    body[data-simple-start] #score {white-space:nowrap}
+    body[data-simple-start] #status {margin:3px 0;font-size:13px}
+    body[data-simple-start] #shoot {position:static;min-height:48px;padding:8px}
+    body[data-simple-start] #court:has(#gameOver:not([hidden])) #view {width:min(100%,max(64px,calc((100dvh - 250px - var(--safe-top,env(safe-area-inset-top,0px)) - var(--safe-bottom,env(safe-area-inset-bottom,0px))) * .8)))}
+    #exitDialog {width:min(330px,calc(100% - 32px));border:1px solid #719d8c;border-radius:14px;background:#17353a;color:#fff5df;padding:16px}
+    #exitDialog::backdrop {background:#06141caa}
+    #exitDialog h2 {margin:0;font-size:21px}
+    #exitDialog button {min-height:44px}
+    #exitDialogActions {display:flex;justify-content:flex-end;gap:8px}
+    #runItemDialog {width:min(90%,360px);max-height:calc(100% - 16px);background:#17353a;color:#fff5df;border:1px solid #719d8c;border-radius:14px;padding:12px}
+    #runItemDialog::backdrop {background:#06141cbb}
+    #runItemHeading {font-size:18px;margin:0 0 8px}
+    #runItemCards {display:grid;gap:6px}
+    #runItemCards button {min-height:44px;text-align:left;display:grid;gap:3px}
+    #runItemCards span {font-size:13px}
+</style></head><body data-simple-start="true"><main>
+<header><h1>투바운드</h1></header>
+<section id="lobby" aria-label="투바운드 시작 화면"><div id="simpleHome">
+<button id="simpleStart" class="launch" disabled>시작하기</button><button id="simpleSettingsButton">설정</button>
+<div id="simpleSettings" hidden aria-label="설정"><button id="simpleSettingsBack">← 뒤로</button><button id="simpleSound" aria-pressed="true">소리 켜짐</button></div></div></section>
+<section id="court" hidden><button id="leave">← 뒤로</button><div class="scorebar"><strong id="score"></strong><span id="missCount"></span><span id="records"></span></div>
+<canvas id="view" width="400" height="500" aria-label="농구 코트와 슛 파워 게이지"></canvas><p id="status" aria-live="polite"></p><button id="shoot" class="primary">꾹 눌러 점프슛</button>
+<section id="gameOver" hidden><h2>게임 오버</h2><p id="result"></p><button id="retry" class="primary">다시 도전</button></section></section>
+<dialog id="exitDialog" aria-labelledby="exitDialogTitle"><h2 id="exitDialogTitle">경기를 나갈까요?</h2><p>지금 나가면 이번 판 기록은 사라져요.</p><div id="exitDialogActions"><button id="exitContinue" class="primary" autofocus>계속하기</button><button id="exitConfirm">나가기</button></div></dialog>
+    <dialog id="runItemDialog" aria-labelledby="runItemHeading">
+      <h2 id="runItemHeading"></h2>
+      <div id="runItemCards"></div>
+    </dialog>
+</main><script type="module" src="./play.js"></script></body></html>
