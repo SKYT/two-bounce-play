@@ -40,7 +40,8 @@ function event(e){
   }
   status.textContent=milestone?game.goals+'골 · '+feature.goalEffect(game.goals).label+'! · '+msg[e]:(msg[e]??'');
   if(variant===45&&e==='release')status.textContent=({perfect:'PERFECT 타이밍 · 슛',timed:'좋은 타이밍 · 슛',early:'조금 빠름 · 슛',late:'조금 늦음 · 슛'})[game.shot.gaugeTiming]??msg[e];
-  if(variant===45&&e==='fumble')status.textContent='너무 늦음 · 빨강 전에 놓으세요';\n  if(variant===45&&e==='ready')status.textContent='다시 준비 · 초록에서 놓으세요';
+  if(variant===45&&e==='fumble')status.textContent='너무 늦음 · 빨강 전에 놓으세요';
+  if(variant===45&&e==='ready')status.textContent='다시 준비 · 초록에서 놓으세요';
   if(game.runItems){feature.recordRunPoints(game.runItems,e);if(feature.offerRunItems(game.runItems,game.goals,e))offer()}
   score();
 }
