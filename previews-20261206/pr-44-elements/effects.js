@@ -1,5 +1,5 @@
 import {scene,rules} from './game/defaults.js';
-import {createRenderer} from './game/render.js?v=rim-v2';
+import {createRenderer} from './game/render.js?v=rim-v3';
 import {goalEffect,goalEffects,goalPalettes} from './game/goal-effects.js?v=4de8561';
 import {newMatch,charge,release,advance} from './game/match.js?v=f8974d5';
 import {player} from './variant.js?v=f8974d5';

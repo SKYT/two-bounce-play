@@ -1,5 +1,5 @@
 import {goalEffect,goalMilestone} from './goal-effects.js?v=4de8561';
-import {drawElementGoal} from './goal-fx-render.js?v=rim-v2';
+import {drawElementGoal} from './goal-fx-render.js?v=rim-v3';
 import {fitCanvas} from './canvas-resolution.js';
 import {loadPlayer} from './player-renderer.js';
 import {createBallSprite} from './art/ball.js';
@@ -206,7 +206,12 @@ export async function createRenderer(canvas, scene, rules) {
       ctx.drawImage(ball,x-diameter/2,y-diameter/2,diameter,diameter);
     }
     if (f.grip) actor.drawGrip(ctx,f.feet,f.face,f.scale,f.pose);
-    if (f.netInFront) drawHoop(ctx,f.view,scene,f.goal.age,reduced,true);
+    if (f.netInFront) {
+      drawHoop(ctx,f.view,scene,f.goal.age,reduced,true);
+      // The foreground net redraw includes its orange rim. Repaint just that
+      // half-ring over the same stroke so the highlight remains continuous.
+      if(effect) drawElementGoal(ctx,f.view,scene.hoop,f.goal.age,effect,reduced,scene.camera.angle);
+    }
     if (f.gauge) (gaugePainters[f.gauge.style] ?? gaugePainters['classic-bar'])(ctx,f.feet,f.gauge);
     if (mirror) ctx.transform(-1,0,0,1,width,0);
     const fxRim=mirror ? {...f.rim,x:width-f.rim.x} : f.rim;

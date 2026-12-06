@@ -9,8 +9,10 @@ const ease=t=>1-(1-t)**3;
  * @param {{depthM:number,radiusM:number}} hoop
  * @param {number} age
  * @param {ReturnType<typeof import('./goal-effects.js').goalEffect>} effect
+ * @param {boolean} [reduced]
+ * @param {number|null} [nearAngle] Camera angle: repaint only the near rim, not particles.
  */
-export function drawElementGoal(ctx,view,hoop,age,effect,reduced=false) {
+export function drawElementGoal(ctx,view,hoop,age,effect,reduced=false,nearAngle=null) {
   if(!effect||age<0||age>=(reduced?180:effect.duration))return false;
   const t=reduced?0:age/effect.duration,u=ease(Math.min(1,t*1.42));
   const [shade,color,hot]=effect.colors;
@@ -28,7 +30,17 @@ export function drawElementGoal(ctx,view,hoop,age,effect,reduced=false) {
     for(let i=0;i<=steps;i++)dot(a.x+(b.x-a.x)*i/steps,a.y+(b.y-a.y)*i/steps,c);
   };
   const arc=(start,count,color,r=1)=>{
-    for(let i=0;i<count;i++)line(point(start+i*turn,r),point(start+(i+1)*turn,r),color);
+    for(let i=0;i<count;i++){
+      const a=start+i*turn,b=a+turn;
+      if(nearAngle===null){line(point(a,r),point(b,r),color);continue;}
+      // Same near half as art/hoop.js: angles [-camera, π-camera], modulo 2π.
+      const first=Math.floor((a+nearAngle)/tau);
+      for(let lap=first;lap<=first+1;lap++){
+        const edge=lap*tau-nearAngle;
+        const from=Math.max(a,edge),to=Math.min(b,edge+Math.PI);
+        if(to>from)line(point(from,r),point(to,r),color);
+      }
+    }
   };
   const cross=(p,n,c)=>{
     line({x:p.x-n,y:p.y},{x:p.x+n,y:p.y},c);
@@ -46,6 +58,7 @@ export function drawElementGoal(ctx,view,hoop,age,effect,reduced=false) {
   ctx.globalAlpha=alpha*fade;
   const start=-Math.PI/2+Math.min(1,t*2.2)*tau;
   arc(start,7,hot);
+  if(nearAngle!==null){ctx.restore();return true;}
   ctx.globalAlpha=alpha*fade*.74;
   arc(start-turn*3,5,shade,1.14);
   ctx.globalAlpha=alpha*fade;
