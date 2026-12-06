@@ -1,6 +1,6 @@
 // Experimental tuning only. Ranked/classic charge and scoring metrics stay separate.
 export const SHOT_GAUGE = Object.freeze({
-  startMs: 1250, minMs: 700, stepGoals: 10, stepMs: 55, curve: 1.25,
+  startMs: 1195, minMs: 700, stepGoals: 10, stepMs: 55, curve: 1.25,
   low: .78, high: .98, perfectLow: .90, perfectHigh: .96
 });
 
@@ -26,16 +26,17 @@ export function gaugeRelease(held, goals) {
 }
 
 /** Share threshold boundaries with the input judge, including exact-edge rounding. */
+const TIMING_EPS = Number.EPSILON * 4;
+
 export function gaugeTiming(power) {
-  const eps=Number.EPSILON*4;
-  if (power < SHOT_GAUGE.low-eps) return 'early';
-  if (power > SHOT_GAUGE.high+eps) return 'late';
-  if (power >= SHOT_GAUGE.perfectLow-eps && power <= SHOT_GAUGE.perfectHigh+eps) return 'perfect';
+  if (power < SHOT_GAUGE.low-TIMING_EPS) return 'early';
+  if (power > SHOT_GAUGE.high+TIMING_EPS) return 'late';
+  if (power >= SHOT_GAUGE.perfectLow-TIMING_EPS && power <= SHOT_GAUGE.perfectHigh+TIMING_EPS) return 'perfect';
   return 'timed';
 }
 
 /** Fit the existing highest gather pose to the start of the perfect window. */
 export function gaugeGatherTime(power, holdPoses, fallbackMs) {
   const peakMs=holdPoses?.at(-1)?.[0] ?? fallbackMs;
-  return Math.min(1,power/SHOT_GAUGE.perfectLow)*peakMs;
+  return power >= SHOT_GAUGE.perfectLow - TIMING_EPS ? peakMs : power / SHOT_GAUGE.perfectLow * peakMs;
 }

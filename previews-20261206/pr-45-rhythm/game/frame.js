@@ -3,7 +3,7 @@
 // renderer (PixiJS, a replay exporter) can reuse them unchanged.
 import {makeProjection} from './projection.js';
 import {WALL_CONTACT, techniqueProfile, defenseBand, wallProfile} from './defense.js';
-import {gaugePower, gaugeGatherTime, gaugeTiming} from './shot-gauge.js';
+import {gaugePower, gaugeGatherTime, gaugeTiming} from './shot-gauge.js?v=645635b';
 
 export const COURT_SIZE = {width: 400, height: 500};
 const mix = (a,b,t) => a + (b-a)*t;
