@@ -3,7 +3,7 @@
 // renderer (PixiJS, a replay exporter) can reuse them unchanged.
 import {makeProjection} from './projection.js';
 import {WALL_CONTACT, techniqueProfile, defenseBand, wallProfile} from './defense.js';
-import {gaugePower, gaugeGatherTime, gaugeTiming, shotDetachMs} from './shot-gauge.js?v=bd8cc27';
+import {gaugePower, gaugeGatherTime, gaugeTiming, shotDetachMs} from './shot-gauge.js?v=5b27fd6';
 
 export const COURT_SIZE = {width: 400, height: 500};
 const mix = (a,b,t) => a + (b-a)*t;
@@ -123,8 +123,19 @@ export function layoutFrame({game, now, scene, rules, actor, reduced = false, si
   const rigRelease = player.releaseMs;
   const detach = shotDetachMs(rigRelease,game.gaugePreview);
   const lead = rigRelease-detach;
-  // Play the same keyframes faster until the ball leaves, then keep their original cadence.
-  const poseAt = t => t < detach && lead ? t*rigRelease/detach : t+lead;
+  // Spend less of the lead-in on the knee dip and reach extension sooner.
+  // The curve meets the same release keyframe; after it, the rig runs at normal speed.
+  const kneeBias = .45;
+  const poseAt = t => {
+    if (!lead || t >= detach) return t+lead;
+    const u = t/detach;
+    return rigRelease*(u+kneeBias*u*(1-u));
+  };
+  const tickAt = t => {
+    if (!lead || t >= rigRelease) return t-lead;
+    const v = t/rigRelease, a = 1+kneeBias;
+    return detach*(2*v/(a+Math.sqrt(a*a-4*kneeBias*v)));
+  };
   let poseState = phase;
   const power = phase==='hold' ? (game.gaugePreview ? gaugePower(elapsed,game.goals) : elapsed/rules.chargeMs) : 0;
   let poseTime = phase === 'ready' && reduced ? 0 : phase === 'hold' && game.gaugePreview ?
@@ -216,7 +227,7 @@ export function layoutFrame({game, now, scene, rules, actor, reduced = false, si
   // Landing dust: two puffs spreading from the feet for a moment after the jump comes down.
   const dust = [];
   const rigLand = landingMs(actor);
-  const land = rigLand === null ? null : rigLand < rigRelease && lead ? rigLand*detach/rigRelease : rigLand-lead;
+  const land = rigLand === null ? null : tickAt(rigLand);
   if (fx.dust && !reduced && land !== null) {
     const flightLength = detach+rules.flightMs*(shot?.defense?.blocked?WALL_CONTACT:1);
     const age = phase === 'flight' ? elapsed-land :

@@ -1,5 +1,5 @@
 import {rules} from './defaults.js';
-import {gaugeDuration, gaugeRelease, gaugeTiming, shotDetachMs} from './shot-gauge.js?v=bd8cc27';
+import {gaugeDuration, gaugeRelease, gaugeTiming, shotDetachMs} from './shot-gauge.js?v=5b27fd6';
 import {defendShot, defenseBand, nextWall, WALL_CONTACT} from './defense.js';
 
 const freeThrow = {x:200,y:330};

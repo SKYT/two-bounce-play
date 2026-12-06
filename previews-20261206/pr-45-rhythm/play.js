@@ -1,8 +1,8 @@
 import {scene, rules} from './game/defaults.js';
-import {createRenderer} from './game/render.js?v=bd8cc27';
-import {newMatch,charge,cancelCharge,release,advance} from './game/match.js?v=bd8cc27';
+import {createRenderer} from './game/render.js?v=5b27fd6';
+import {newMatch,charge,cancelCharge,release,advance} from './game/match.js?v=5b27fd6';
 import {enableAudio,tone,swish,setMuted,isMuted,pauseAudio,resumeAudio} from './game/audio.js';
-import {variant,player,feature} from './variant.js?v=bd8cc27';
+import {variant,player,feature} from './variant.js?v=5b27fd6';
 const $=s=>document.getElementById(s), start=$('simpleStart'), lobby=$('lobby'), court=$('court'), shot=$('shoot'), canvas=$('view'), status=$('status'), exit=$('exitDialog'), choice=$('runItemDialog'), result=$('gameOver');
 let game,draw,frame=0,held=null,paused=null;
 const sound=$('simpleSound');
