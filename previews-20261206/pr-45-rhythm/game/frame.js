@@ -3,7 +3,7 @@
 // renderer (PixiJS, a replay exporter) can reuse them unchanged.
 import {makeProjection} from './projection.js';
 import {WALL_CONTACT, techniqueProfile, defenseBand, wallProfile} from './defense.js';
-import {gaugePower, gaugeGatherTime, gaugeTiming} from './shot-gauge.js?v=645635b';
+import {gaugePower, gaugeGatherTime, gaugeTiming, shotDetachMs} from './shot-gauge.js?v=bd8cc27';
 
 export const COURT_SIZE = {width: 400, height: 500};
 const mix = (a,b,t) => a + (b-a)*t;
@@ -120,10 +120,15 @@ export function layoutFrame({game, now, scene, rules, actor, reduced = false, si
     shake = {x:Math.round(k*Math.sin(raw*.11)), y:Math.round(k*.5*Math.cos(raw*.13))};
   }
 
+  const rigRelease = player.releaseMs;
+  const detach = shotDetachMs(rigRelease,game.gaugePreview);
+  const lead = rigRelease-detach;
+  // Play the same keyframes faster until the ball leaves, then keep their original cadence.
+  const poseAt = t => t < detach && lead ? t*rigRelease/detach : t+lead;
   let poseState = phase;
   const power = phase==='hold' ? (game.gaugePreview ? gaugePower(elapsed,game.goals) : elapsed/rules.chargeMs) : 0;
   let poseTime = phase === 'ready' && reduced ? 0 : phase === 'hold' && game.gaugePreview ?
-    gaugeGatherTime(power,player.poses.hold,rules.chargeMs) : elapsed;
+    gaugeGatherTime(power,player.poses.hold,rules.chargeMs) : phase === 'flight' ? poseAt(elapsed) : elapsed;
   if (phase === 'bounce' && player.poses.walk) {
     const from = view.floor(spot), to = view.floor(shot.end);
     const distanceM = Math.hypot(to.x-from.x,to.y-from.y)/view.scale;
@@ -144,14 +149,13 @@ export function layoutFrame({game, now, scene, rules, actor, reduced = false, si
   let releaseCue = null;
   let trail = [];
   const timing = phase==='flight' && game.gaugePreview ? shot?.gaugeTiming : null;
-  const detach = player.releaseMs;
   if (phase === 'flight' && elapsed >= detach && shot?.defense) {
     const t=Math.min(shot.defense.blocked?WALL_CONTACT:1,(elapsed-detach)/rules.flightMs);
     const flight=practiceFlight(view,spot,actor,player,scene,shot,t);
     center=flight.center; ballFloor=flight.floor;
   } else if (phase === 'flight' && elapsed >= detach) {
     const t = Math.min(1,(elapsed-detach)/rules.flightMs);
-    const from = actor.hand(feet,face,scale,actor.pose('flight',detach));
+    const from = actor.hand(feet,face,scale,actor.pose('flight',rigRelease));
     const target = view.floor({x:shot.contact,y:105});
     const along = u => {
       const point=between(from,{x:target.x,y:target.y-view.lift},u);
@@ -211,7 +215,8 @@ export function layoutFrame({game, now, scene, rules, actor, reduced = false, si
 
   // Landing dust: two puffs spreading from the feet for a moment after the jump comes down.
   const dust = [];
-  const land = landingMs(actor);
+  const rigLand = landingMs(actor);
+  const land = rigLand === null ? null : rigLand < rigRelease && lead ? rigLand*detach/rigRelease : rigLand-lead;
   if (fx.dust && !reduced && land !== null) {
     const flightLength = detach+rules.flightMs*(shot?.defense?.blocked?WALL_CONTACT:1);
     const age = phase === 'flight' ? elapsed-land :
@@ -246,7 +251,7 @@ export function layoutFrame({game, now, scene, rules, actor, reduced = false, si
       const stamp = Math.max(0, elapsed-k*stepMs);
       // Once the ball leaves, a fading gather hand would appear to keep holding it.
       if ((player.shotRig || player.mannequin || player.courtWardrobe) && elapsed >= detach && stamp < detach) continue;
-      const past=actor.pose('flight',stamp);
+      const past=actor.pose('flight',poseAt(stamp));
       const ghost={pose:techniquePose(past,technique), alpha:alpha*(1-(k-1)/count)};
       if(technique==='fade') {
         const base=view.floor(spot);

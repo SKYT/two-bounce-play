@@ -1,5 +1,5 @@
 import {rules} from './defaults.js';
-import {gaugeDuration, gaugeRelease, gaugeTiming} from './shot-gauge.js?v=645635b';
+import {gaugeDuration, gaugeRelease, gaugeTiming, shotDetachMs} from './shot-gauge.js?v=bd8cc27';
 import {defendShot, defenseBand, nextWall, WALL_CONTACT} from './defense.js';
 
 const freeThrow = {x:200,y:330};
@@ -74,7 +74,7 @@ export function release(game, now, random = Math.random) {
 export function advance(game, now, releaseMs) {
   const elapsed = now-game.since;
   if (game.phase === 'hold' && elapsed >= (game.gaugePreview ? gaugeDuration(game.goals) : rules.chargeMs)) return fumble(game,now);
-  if (game.phase === 'flight' && elapsed >= releaseMs+rules.flightMs*(game.shot.defense?.blocked?WALL_CONTACT:1)) {
+  if (game.phase === 'flight' && elapsed >= shotDetachMs(releaseMs,game.gaugePreview)+rules.flightMs*(game.shot.defense?.blocked?WALL_CONTACT:1)) {
     game.phase = 'bounce';
     game.since = now;
     if (game.shot.hit) {

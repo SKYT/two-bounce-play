@@ -40,3 +40,8 @@ export function gaugeGatherTime(power, holdPoses, fallbackMs) {
   const peakMs=holdPoses?.at(-1)?.[0] ?? fallbackMs;
   return power >= SHOT_GAUGE.perfectLow - TIMING_EPS ? peakMs : power / SHOT_GAUGE.perfectLow * peakMs;
 }
+
+// Compress only the lift to the established release keyframe in the rhythm preview.
+export function shotDetachMs(rigReleaseMs, gaugePreview) {
+  return gaugePreview ? Math.round(rigReleaseMs * 17 / 23) : rigReleaseMs;
+}
