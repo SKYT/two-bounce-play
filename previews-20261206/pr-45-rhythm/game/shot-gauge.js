@@ -1,6 +1,7 @@
 // Experimental tuning only. Ranked/classic charge and scoring metrics stay separate.
 export const SHOT_GAUGE = Object.freeze({
   startMs: 1195, minMs: 700, stepGoals: 10, stepMs: 55, curve: 1.25,
+  leadTrimMs: 280,
   low: .78, high: .98, perfectLow: .90, perfectHigh: .96
 });
 
@@ -11,12 +12,31 @@ export function gaugeStage(goals) {
   );
 }
 
-export function gaugeDuration(goals) {
+const GREEN_FRACTION = SHOT_GAUGE.low ** (1/SHOT_GAUGE.curve);
+function baseDuration(goals) {
   return Math.max(SHOT_GAUGE.minMs, SHOT_GAUGE.startMs - (gaugeStage(goals)-1)*SHOT_GAUGE.stepMs);
+}
+function leadTrim(base) {
+  // Ease in newcomers without changing the late-run floor or shrinking release windows.
+  return Math.round(SHOT_GAUGE.leadTrimMs * (base-SHOT_GAUGE.minMs) / (SHOT_GAUGE.startMs-SHOT_GAUGE.minMs));
+}
+export function gaugeDuration(goals) {
+  const base = baseDuration(goals);
+  return base-leadTrim(base);
 }
 
 export function gaugePower(elapsed, goals) {
-  return Math.min(1, Math.max(0, elapsed/gaugeDuration(goals))) ** SHOT_GAUGE.curve;
+  const base = baseDuration(goals), trim = leadTrim(base);
+  const green = base*GREEN_FRACTION-trim;
+  const oldElapsed = elapsed < green ? elapsed*(green+trim)/green : elapsed+trim;
+  return Math.min(1, Math.max(0, oldElapsed/base)) ** SHOT_GAUGE.curve;
+}
+
+// Map a normalized gauge mark back to the real input clock for boundary checks.
+export function gaugeTimeForPower(power, goals) {
+  const base = baseDuration(goals), trim = leadTrim(base);
+  const oldGreen = base*GREEN_FRACTION, oldElapsed = base*power**(1/SHOT_GAUGE.curve);
+  return oldElapsed < oldGreen ? oldElapsed*(oldGreen-trim)/oldGreen : oldElapsed-trim;
 }
 
 export function gaugeRelease(held, goals) {
