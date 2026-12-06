@@ -1,5 +1,5 @@
 import {goalEffect,goalMilestone} from './goal-effects.js?v=4de8561';
-import {drawElementGoal} from './goal-fx-render.js?v=4de8561';
+import {drawElementGoal} from './goal-fx-render.js?v=rim-v2';
 import {fitCanvas} from './canvas-resolution.js';
 import {loadPlayer} from './player-renderer.js';
 import {createBallSprite} from './art/ball.js';
@@ -8,7 +8,7 @@ import {createProjectionCache} from './projection.js';
 import {createHoopLayer} from './art/hoop.js';
 
 import {layoutFrame, COURT_SIZE} from './frame.js?v=f8974d5';
-export {hitStop} from './frame.js';
+export {hitStop} from './frame.js?v=f8974d5';
 
 const {width, height} = COURT_SIZE;
 
@@ -64,6 +64,13 @@ function drawRhythmGauge(ctx, feet, {power,timing}) {
   ctx.fillStyle=timing==='late'?'#ed4d59':timing==='perfect'?'#a2ff8d':timing==='timed'?'#3bd979':'#d5ac61';
   ctx.fillRect(x,y+h-fill,w,fill);
 }
+
+// Gauge renderers are display-only; a new shape can reuse any timing profile.
+/** @type {Record<string,(ctx:CanvasRenderingContext2D, feet:{x:number,y:number}, state:{band:{low:number,high:number},power:number,timing:string|null})=>void>} */
+const gaugePainters = {
+  'classic-bar': (ctx,feet,state)=>gauge(ctx,feet,state.band,state.power),
+  'rhythm-bar': drawRhythmGauge
+};
 
 function drawReleaseCue(ctx,cue,radius,reduced) {
   const duration=reduced?75:cue.perfect?200:110;
@@ -141,6 +148,8 @@ export async function createRenderer(canvas, scene, rules) {
     ctx.save();
     ctx.translate(0,f.rimWobble);
     drawHoop(ctx,f.view,scene,f.goal.age,reduced);
+    const effect=elementFX && goalMilestone(game.goals) ? goalEffect(game.goals) : null;
+    if(effect) drawElementGoal(ctx,f.view,scene.hoop,f.goal.age,effect,reduced);
     ctx.restore();
     if (f.ripple) {
       ctx.save();
@@ -198,12 +207,9 @@ export async function createRenderer(canvas, scene, rules) {
     }
     if (f.grip) actor.drawGrip(ctx,f.feet,f.face,f.scale,f.pose);
     if (f.netInFront) drawHoop(ctx,f.view,scene,f.goal.age,reduced,true);
-    if (f.gauge?.preview) drawRhythmGauge(ctx,f.feet,f.gauge);
-    else if (f.gauge) gauge(ctx,f.feet,f.gauge.band,f.gauge.power);
+    if (f.gauge) (gaugePainters[f.gauge.style] ?? gaugePainters['classic-bar'])(ctx,f.feet,f.gauge);
     if (mirror) ctx.transform(-1,0,0,1,width,0);
     const fxRim=mirror ? {...f.rim,x:width-f.rim.x} : f.rim;
-    const effect=elementFX&&goalMilestone(game.goals)?goalEffect(game.goals):null;
-    if (effect) drawElementGoal(ctx,fxRim,f.goal.age,effect,reduced);
-    else drawGoal(ctx,fxRim,f.goal.age,f.goal.perfect,reduced);
+    if (!effect) drawGoal(ctx,fxRim,f.goal.age,f.goal.perfect,reduced);
   };
 }
