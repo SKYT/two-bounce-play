@@ -1,6 +1,6 @@
 // Opt-in preview state: never shares a ledger, save key or ranked score.
 export const runPerks = Object.freeze([
-  {id:'wide', label:'넓은 림', description:'일반 성공 구간이 양쪽으로 3%p씩 넓어져요. PERFECT 기준은 그대로.'},
+  {id:'wide', label:'넓은 림', description:'초록 성공 구간이 3%p 일찍 시작해요. PERFECT와 빨강은 그대로.'},
   {id:'perfect', label:'버저비터', description:'이후 PERFECT 한 골마다 이번 판 점수가 100점 더 올라요.'},
   {id:'heart', label:'한 번 더', description:'이번 판에서 실수 한 번을 더 버틸 수 있어요.'}
 ]);
@@ -27,8 +27,5 @@ export function recordRunPoints(state,event) {
   if(event==='goal')state.points+=100;
   if(event==='perfect')state.points+=150+100*state.picks.perfect;
 }
-export function expandedRunBand(band,state) {
-  const plus=(state?.picks.wide??0)*.03;
-  return plus?{...band,low:Math.max(0,band.low-plus),high:Math.min(1,band.high+plus)}:band;
-}
+export function runEarlyBonus(state) {return (state?.picks.wide??0)*.03;}
 export function runMissLimit(base,state) {return base+(state?.picks.heart??0);}

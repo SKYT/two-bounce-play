@@ -1,3 +1,5 @@
+import {goalEffect,goalMilestone} from './goal-effects.js?v=4de8561';
+import {drawElementGoal} from './goal-fx-render.js?v=rim-v3';
 import {fitCanvas} from './canvas-resolution.js';
 import {loadPlayer} from './player-renderer.js';
 import {createBallSprite} from './art/ball.js';
@@ -5,8 +7,8 @@ import {createCourtPainter} from './art/court.js';
 import {createProjectionCache} from './projection.js';
 import {createHoopLayer} from './art/hoop.js';
 
-import {layoutFrame, COURT_SIZE} from './frame.js';
-export {hitStop} from './frame.js';
+import {layoutFrame, COURT_SIZE} from './frame.js?v=items-rhythm1';
+export {hitStop} from './frame.js?v=items-rhythm1';
 
 const {width, height} = COURT_SIZE;
 
@@ -53,6 +55,39 @@ function gauge(ctx, feet, band, power) {
   ctx.stroke();
 }
 
+function drawRhythmGauge(ctx, feet, {power,timing}) {
+  const h=88,w=9,x=Math.max(6,Math.min(width-w-6,feet.x>320?feet.x-30:feet.x+27));
+  const y=Math.max(8,Math.min(height-h-8,feet.y-h-12));
+  ctx.fillStyle='#0c3031';
+  ctx.fillRect(x,y,w,h);
+  const fill=Math.round(h*power);
+  ctx.fillStyle=timing==='late'?'#ed4d59':timing==='perfect'?'#a2ff8d':timing==='timed'?'#3bd979':'#d5ac61';
+  ctx.fillRect(x,y+h-fill,w,fill);
+}
+
+// Gauge renderers are display-only; a new shape can reuse any timing profile.
+/** @type {Record<string,(ctx:CanvasRenderingContext2D, feet:{x:number,y:number}, state:{band:{low:number,high:number},power:number,timing:string|null})=>void>} */
+const gaugePainters = {
+  'classic-bar': (ctx,feet,state)=>gauge(ctx,feet,state.band,state.power),
+  'rhythm-bar': drawRhythmGauge
+};
+
+function drawReleaseCue(ctx,cue,radius,reduced) {
+  const duration=reduced?75:cue.perfect?200:110;
+  const u=cue.age/duration;
+  const count=reduced?4:cue.perfect?8:4;
+  ctx.save();
+  ctx.globalAlpha=reduced?.92:1-u;
+  for(let i=0;i<count;i++){
+    const a=(i+.5)*2*Math.PI/count;
+    const distance=radius+(reduced?4:3+u*(cue.perfect?21:9));
+    const size=cue.perfect&&i%2===0?4:3;
+    ctx.fillStyle=cue.perfect?(i%2===0?'#cbff9b':'#64ee83'):'#fff6e4';
+    ctx.fillRect(Math.round(cue.x+Math.cos(a)*distance-size/2),Math.round(cue.y+Math.sin(a)*distance-size/2),size,size);
+  }
+  ctx.restore();
+}
+
 function drawGoal(ctx, rim, age, perfect, reduced) {
   const t = age/570;
   if (t >= 1) return;
@@ -94,7 +129,7 @@ export async function createRenderer(canvas, scene, rules) {
   // A mirrored right-hander is a left-hander, so no extra sprites are needed. Text is drawn unmirrored.
   const mirror = scene.player.hand === 'left';
 
-  return function draw(game, now, markNextSpot = false) {
+  return function draw(game, now, markNextSpot = false, elementFX = false) {
     const reduced = motion.matches;
     const f = layoutFrame({game, now, scene, rules, actor, reduced, projectView});
     fitCanvas(canvas, width, height, ctx);
@@ -113,6 +148,8 @@ export async function createRenderer(canvas, scene, rules) {
     ctx.save();
     ctx.translate(0,f.rimWobble);
     drawHoop(ctx,f.view,scene,f.goal.age,reduced);
+    const effect=elementFX && goalMilestone(game.goals) ? goalEffect(game.goals) : null;
+    if(effect) drawElementGoal(ctx,f.view,scene.hoop,f.goal.age,effect,reduced);
     ctx.restore();
     if (f.ripple) {
       ctx.save();
@@ -153,6 +190,12 @@ export async function createRenderer(canvas, scene, rules) {
     }
     actor.draw(ctx,f.feet,f.face,f.scale,f.pose);
     const {x, y, diameter, spin} = f.ball;
+    for(const ghost of f.trail){
+      const d=diameter*.62;
+      ctx.save();ctx.globalAlpha=ghost.alpha;
+      ctx.drawImage(ball,ghost.x-d/2,ghost.y-d/2,d,d);ctx.restore();
+    }
+    if(f.releaseCue)drawReleaseCue(ctx,f.releaseCue,diameter/2,reduced);
     if (spin) {
       ctx.save();
       ctx.translate(x,y);
@@ -163,9 +206,15 @@ export async function createRenderer(canvas, scene, rules) {
       ctx.drawImage(ball,x-diameter/2,y-diameter/2,diameter,diameter);
     }
     if (f.grip) actor.drawGrip(ctx,f.feet,f.face,f.scale,f.pose);
-    if (f.netInFront) drawHoop(ctx,f.view,scene,f.goal.age,reduced,true);
-    if (f.gauge) gauge(ctx,f.feet,f.gauge.band,f.gauge.power);
+    if (f.netInFront) {
+      drawHoop(ctx,f.view,scene,f.goal.age,reduced,true);
+      // The foreground net redraw includes its orange rim. Repaint just that
+      // half-ring over the same stroke so the highlight remains continuous.
+      if(effect) drawElementGoal(ctx,f.view,scene.hoop,f.goal.age,effect,reduced,scene.camera.angle);
+    }
+    if (f.gauge) (gaugePainters[f.gauge.style] ?? gaugePainters['classic-bar'])(ctx,f.feet,f.gauge);
     if (mirror) ctx.transform(-1,0,0,1,width,0);
-    drawGoal(ctx,mirror ? {...f.rim, x: width-f.rim.x} : f.rim,f.goal.age,f.goal.perfect,reduced);
+    const fxRim=mirror ? {...f.rim,x:width-f.rim.x} : f.rim;
+    if (!effect) drawGoal(ctx,fxRim,f.goal.age,f.goal.perfect,reduced);
   };
 }
