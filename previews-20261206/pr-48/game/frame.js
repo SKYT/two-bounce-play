@@ -1,8 +1,10 @@
+import {runEarlyBonus} from './run-items.js?v=home-items1';
 // Where everything is on one frame, as plain data: camera, player pose, ball, shadows, effects.
 // render.js only draws what this returns, so the rules of motion can be tested in Node and a different
 // renderer (PixiJS, a replay exporter) can reuse them unchanged.
 import {makeProjection} from './projection.js';
 import {WALL_CONTACT, techniqueProfile, defenseBand, wallProfile} from './defense.js';
+import {shotGaugeFor} from './shot-gauge.js?v=home-items1';
 
 export const COURT_SIZE = {width: 400, height: 500};
 const mix = (a,b,t) => a + (b-a)*t;
@@ -119,8 +121,27 @@ export function layoutFrame({game, now, scene, rules, actor, reduced = false, si
     shake = {x:Math.round(k*Math.sin(raw*.11)), y:Math.round(k*.5*Math.cos(raw*.13))};
   }
 
+  const rigRelease = player.releaseMs;
+  const gauge = shotGaugeFor(game.shotGauge);
+  const detach = gauge.detach(rigRelease);
+  const lead = rigRelease-detach;
+  // Spend less of the lead-in on the knee dip and reach extension sooner.
+  // The curve meets the same release keyframe; after it, the rig runs at normal speed.
+  const kneeBias = .45;
+  const poseAt = t => {
+    if (!lead || t >= detach) return t+lead;
+    const u = t/detach;
+    return rigRelease*(u+kneeBias*u*(1-u));
+  };
+  const tickAt = t => {
+    if (!lead || t >= rigRelease) return t-lead;
+    const v = t/rigRelease, a = 1+kneeBias;
+    return detach*(2*v/(a+Math.sqrt(a*a-4*kneeBias*v)));
+  };
   let poseState = phase;
-  let poseTime = phase === 'ready' && reduced ? 0 : elapsed;
+  const power = phase==='hold' ? gauge.power(elapsed,game.goals,rules.chargeMs) : 0;
+  let poseTime = phase === 'ready' && reduced ? 0 : phase === 'hold' && gauge.gather ?
+    gauge.gather(power,player.poses.hold,rules.chargeMs) : phase === 'flight' ? poseAt(elapsed) : elapsed;
   if (phase === 'bounce' && player.poses.walk) {
     const from = view.floor(spot), to = view.floor(shot.end);
     const distanceM = Math.hypot(to.x-from.x,to.y-from.y)/view.scale;
@@ -138,18 +159,30 @@ export function layoutFrame({game, now, scene, rules, actor, reduced = false, si
   let center = actor.hand(feet,face,scale,pose);
   let ballFloor = null;  // where the ball's shadow falls; null while the ball is in the hands
   let ripple = null;     // net splash ring under a made basket
-  const detach = player.releaseMs;
+  let releaseCue = null;
+  let trail = [];
+  const timing = phase==='flight' ? shot?.gaugeTiming : null;
   if (phase === 'flight' && elapsed >= detach && shot?.defense) {
     const t=Math.min(shot.defense.blocked?WALL_CONTACT:1,(elapsed-detach)/rules.flightMs);
     const flight=practiceFlight(view,spot,actor,player,scene,shot,t);
     center=flight.center; ballFloor=flight.floor;
   } else if (phase === 'flight' && elapsed >= detach) {
     const t = Math.min(1,(elapsed-detach)/rules.flightMs);
-    const from = actor.hand(feet,face,scale,actor.pose('flight',detach));
+    const from = actor.hand(feet,face,scale,actor.pose('flight',rigRelease));
     const target = view.floor({x:shot.contact,y:105});
-    center = between(from,{x:target.x,y:target.y-view.lift},t);
-    center.y -= 95*Math.sin(Math.PI*t);
+    const along = u => {
+      const point=between(from,{x:target.x,y:target.y-view.lift},u);
+      point.y-=95*Math.sin(Math.PI*u);
+      return point;
+    };
+    center = along(t);
     ballFloor = {x:center.x, y:mix(feet.y,target.y,t)};
+    const cueAge=elapsed-detach;
+    if ((timing==='timed'||timing==='perfect') && cueAge<(reduced?75:timing==='perfect'?200:110)) {
+      releaseCue={...from,age:cueAge,perfect:timing==='perfect'};
+      if (!reduced && timing==='perfect') trail=[36,18].filter(lag=>cueAge>=lag && cueAge<120)
+        .map(lag=>({...along((cueAge-lag)/rules.flightMs),alpha:(1-cueAge/120)*(lag===18?.30:.18)}));
+    }
   } else if (phase === 'bounce') {
     if (shot.hit) {
       const end = view.floor(shot.end);
@@ -195,7 +228,8 @@ export function layoutFrame({game, now, scene, rules, actor, reduced = false, si
 
   // Landing dust: two puffs spreading from the feet for a moment after the jump comes down.
   const dust = [];
-  const land = landingMs(actor);
+  const rigLand = landingMs(actor);
+  const land = rigLand === null ? null : tickAt(rigLand);
   if (fx.dust && !reduced && land !== null) {
     const flightLength = detach+rules.flightMs*(shot?.defense?.blocked?WALL_CONTACT:1);
     const age = phase === 'flight' ? elapsed-land :
@@ -230,7 +264,7 @@ export function layoutFrame({game, now, scene, rules, actor, reduced = false, si
       const stamp = Math.max(0, elapsed-k*stepMs);
       // Once the ball leaves, a fading gather hand would appear to keep holding it.
       if ((player.shotRig || player.mannequin || player.courtWardrobe) && elapsed >= detach && stamp < detach) continue;
-      const past=actor.pose('flight',stamp);
+      const past=actor.pose('flight',poseAt(stamp));
       const ghost={pose:techniquePose(past,technique), alpha:alpha*(1-(k-1)/count)};
       if(technique==='fade') {
         const base=view.floor(spot);
@@ -251,10 +285,13 @@ export function layoutFrame({game, now, scene, rules, actor, reduced = false, si
     view, feet, rim, face, scale, pose, ghosts, shadows, shake, ripple, dust, rimWobble, glow,
     wall: game.defense ? wallFrame(view,spot,actor,player,scene,phase==='flight'||phase==='bounce'?shot?.defense?.wall??game.defense.wall:game.defense.wall,phase==='bounce'&&!!shot?.defense?.blocked) : null,
     ball: {x:center.x, y:center.y, diameter, spin, floor:ballFloor},
+    releaseCue, trail,
     netInFront: phase === 'bounce' && shot.hit && bounce < .32,
     // the ball is in the hands: the fingers that close over it are drawn after it
     grip: phase === 'ready' || phase === 'hold' || (phase === 'flight' && elapsed < detach),
-    gauge: phase === 'hold' || phase === 'ready' ? {band:defenseBand(band,game.defense,rules.targetWidth), power: phase === 'hold' ? elapsed/rules.chargeMs : 0} : null,
+    gauge: phase==='hold' || phase==='ready' || (phase==='fumble' && raw<gauge.fumbleCueMs) ?
+      {band:defenseBand(band,game.defense,rules.targetWidth), style:gauge.style,
+        power: phase==='fumble'?1:power, timing:gauge.timing(phase==='fumble'?1:power,runEarlyBonus(game.runItems))} : null,
     goal: {age: now-game.goalAt, perfect: shot?.perfect}
   };
 }

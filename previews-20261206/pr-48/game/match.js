@@ -1,4 +1,6 @@
+import {runEarlyBonus,runMissLimit} from './run-items.js?v=home-items1';
 import {rules} from './defaults.js';
+import {shotGaugeFor} from './shot-gauge.js?v=home-items1';
 import {defendShot, defenseBand, nextWall, WALL_CONTACT} from './defense.js';
 
 const freeThrow = {x:200,y:330};
@@ -10,8 +12,10 @@ function targetBand(spot) {
   return {center, low:center-rules.targetWidth/2, high:center+rules.targetWidth/2};
 }
 
-export function newMatch(spot = freeThrow) {
-  return {phase:'ready', since:0, spot:{...spot}, band:targetBand(spot), goalAt:-Infinity,
+/** @param {{x:number,y:number}} [spot] @param {string|boolean} [shotGauge] */
+export function newMatch(spot = freeThrow, shotGauge = 'classic') {
+  return {phase:'ready', since:0, spot:{...spot}, band:targetBand(spot), goalAt:-Infinity, shotGauge:shotGaugeFor(shotGauge).id,
+    /** @type {ReturnType<typeof import('./run-items.js?v=home-items1').newRunItems>|null} */ runItems:null,
     shot:null, attempts:0, goals:0, misses:0, streak:0, firstBounce:false};
 }
 
@@ -38,10 +42,10 @@ function fumble(game, now) {
 export function release(game, now, random = Math.random) {
   if (game.phase !== 'hold') return;
   const held = now-game.since;
-  if (held >= rules.chargeMs) return fumble(game,now);
-  const power = Math.max(0,held/rules.chargeMs), error = power-game.band.center;
-  const timed = power >= game.band.low && power <= game.band.high;
-  const perfect = timed && Math.abs(error)<=rules.targetWidth/8;
+  const gauge=shotGaugeFor(game.shotGauge);
+  if (held >= gauge.duration(game.goals,rules.chargeMs)) return fumble(game,now);
+  const power=gauge.power(held,game.goals,rules.chargeMs);
+  const {error,timed,perfect,timing}=gauge.judge(power,game.band,rules.targetWidth,runEarlyBonus(game.runItems));
   const effective=defenseBand(game.band,game.defense,rules.targetWidth);
   const defense = game.defense ? defendShot(game.defense,power>=effective.low && power<=effective.high) : null;
   const hit = timed && !defense?.blocked;
@@ -50,6 +54,7 @@ export function release(game, now, random = Math.random) {
   game.shot = {hit, perfect:hit && perfect,
     contact:basket.x+(hit ? 0 : error<0 ? -14 : 14),
     end:{x:basket.x+Math.cos(angle)*range,y:basket.y+Math.sin(angle)*range}};
+  if (timing) game.shot.gaugeTiming = timing;
   if (defense) {
     game.shot.defense = defense;
     if (defense.blocked) {
@@ -69,8 +74,9 @@ export function release(game, now, random = Math.random) {
 
 export function advance(game, now, releaseMs) {
   const elapsed = now-game.since;
-  if (game.phase === 'hold' && elapsed >= rules.chargeMs) return fumble(game,now);
-  if (game.phase === 'flight' && elapsed >= releaseMs+rules.flightMs*(game.shot.defense?.blocked?WALL_CONTACT:1)) {
+  const gauge=shotGaugeFor(game.shotGauge);
+  if (game.phase === 'hold' && elapsed >= gauge.duration(game.goals,rules.chargeMs)) return fumble(game,now);
+  if (game.phase === 'flight' && elapsed >= gauge.detach(releaseMs)+rules.flightMs*(game.shot.defense?.blocked?WALL_CONTACT:1)) {
     game.phase = 'bounce';
     game.since = now;
     if (game.shot.hit) {
@@ -100,7 +106,7 @@ export function advance(game, now, releaseMs) {
   } else if (game.phase === 'fumble' && elapsed >= rules.recoveryMs) {
     event = 'ready';
   } else return;
-  game.phase = game.misses >= rules.misses ? 'over' : 'ready';
+  game.phase = game.misses >= runMissLimit(rules.misses,game.runItems) ? 'over' : 'ready';
   game.band = targetBand(game.spot);
   nextWall(game);
   game.since = now;
