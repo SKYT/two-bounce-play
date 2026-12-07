@@ -7,8 +7,8 @@ import {createCourtPainter} from './art/court.js';
 import {createProjectionCache} from './projection.js';
 import {createHoopLayer} from './art/hoop.js';
 
-import {layoutFrame, COURT_SIZE} from './frame.js?v=home-items1';
-export {hitStop} from './frame.js?v=home-items1';
+import {layoutFrame, COURT_SIZE} from './frame.js?v=home-items2';
+export {hitStop} from './frame.js?v=home-items2';
 
 const {width, height} = COURT_SIZE;
 

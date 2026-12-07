@@ -1,10 +1,10 @@
-import {runEarlyBonus} from './run-items.js?v=home-items1';
+import {runEarlyBonus} from './run-items.js?v=home-items2';
 // Where everything is on one frame, as plain data: camera, player pose, ball, shadows, effects.
 // render.js only draws what this returns, so the rules of motion can be tested in Node and a different
 // renderer (PixiJS, a replay exporter) can reuse them unchanged.
 import {makeProjection} from './projection.js';
 import {WALL_CONTACT, techniqueProfile, defenseBand, wallProfile} from './defense.js';
-import {shotGaugeFor} from './shot-gauge.js?v=home-items1';
+import {shotGaugeFor} from './shot-gauge.js?v=home-items2';
 
 export const COURT_SIZE = {width: 400, height: 500};
 const mix = (a,b,t) => a + (b-a)*t;

@@ -1,6 +1,6 @@
-import {runEarlyBonus,runMissLimit} from './run-items.js?v=home-items1';
+import {runEarlyBonus,runMissLimit} from './run-items.js?v=home-items2';
 import {rules} from './defaults.js';
-import {shotGaugeFor} from './shot-gauge.js?v=home-items1';
+import {shotGaugeFor} from './shot-gauge.js?v=home-items2';
 import {defendShot, defenseBand, nextWall, WALL_CONTACT} from './defense.js';
 
 const freeThrow = {x:200,y:330};
@@ -15,7 +15,7 @@ function targetBand(spot) {
 /** @param {{x:number,y:number}} [spot] @param {string|boolean} [shotGauge] */
 export function newMatch(spot = freeThrow, shotGauge = 'classic') {
   return {phase:'ready', since:0, spot:{...spot}, band:targetBand(spot), goalAt:-Infinity, shotGauge:shotGaugeFor(shotGauge).id,
-    /** @type {ReturnType<typeof import('./run-items.js?v=home-items1').newRunItems>|null} */ runItems:null,
+    /** @type {ReturnType<typeof import('./run-items.js?v=home-items2').newRunItems>|null} */ runItems:null,
     shot:null, attempts:0, goals:0, misses:0, streak:0, firstBounce:false};
 }
 

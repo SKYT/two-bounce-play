@@ -1,9 +1,9 @@
 import {goalEffect,goalMilestone} from './game/goal-effects.js?v=4de8561';
 import {scene, rules} from './game/defaults.js';
-import {createRenderer} from './game/render.js?v=home-items1';
-import {newMatch,charge,cancelCharge,release,advance} from './game/match.js?v=home-items1';
+import {createRenderer} from './game/render.js?v=home-items2';
+import {newMatch,charge,cancelCharge,release,advance} from './game/match.js?v=home-items2';
 import {enableAudio,tone,swish,setMuted,isMuted,pauseAudio,resumeAudio} from './game/audio.js';
-import {player,feature} from './variant.js?v=home-items1';
+import {player,feature} from './variant.js?v=home-items2';
 const $=s=>document.getElementById(s), start=$('simpleStart'), lobby=$('lobby'), court=$('court'), shot=$('shoot'), canvas=$('view'), status=$('status'), exit=$('exitDialog'), choice=$('runItemDialog'), result=$('gameOver');
 let game,draw,frame=0,held=null,paused=null;
 const sound=$('simpleSound');
@@ -89,11 +89,13 @@ function soundText(){sound.textContent=isMuted()?'소리 꺼짐':'소리 켜짐'
 sound.onclick=()=>{setMuted(!isMuted());soundText()};
 function home(){cancelAnimationFrame(frame);frame=0;paused=null;cancel();if(choice?.open)choice.close();court.hidden=true;lobby.hidden=false;settingsOpen(false);start.focus();disarm()}
 function back(){if(!court.hidden){if(game.phase==='over')home();else if(!exit.open){arm();exit.showModal();state()}}else if(!settings.hidden){settingsOpen(false);disarm()}}
-window.addEventListener('popstate',()=>{if(!court.hidden){arm();if(exit.open)exit.close('continue');else back()}else if(!settings.hidden){settingsOpen(false)}});
+window.addEventListener('popstate',()=>{if(!court.hidden){arm();if(exit.open)resumeExit();else back()}else if(!settings.hidden){settingsOpen(false)}});
 $('leave').onclick=back;$('runItemBack').onclick=back;
-$('exitContinue').onclick=()=>exit.close('continue');
-$('exitConfirm').onclick=()=>exit.close('leave');
-exit.onclose=()=>{if(exit.returnValue==='leave')home();else{state();if(choice?.open)$('runItemBack').focus();else shot.focus()}exit.returnValue=''};
+function resumeExit(){exit.close();resumeAfterExit();}
+function resumeAfterExit(){if(court.hidden||paused===null)return;state();if(choice?.open)$('runItemBack').focus();else shot.focus();}
+$('exitContinue').onclick=resumeExit;
+$('exitConfirm').onclick=()=>{exit.close();home();};
+exit.onclose=resumeAfterExit;
 if(choice)choice.oncancel=e=>e.preventDefault();
 $('retry').onclick=begin;
 start.onclick=begin;soundText();
