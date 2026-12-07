@@ -1,8 +1,9 @@
 import {scene,rules} from './game/defaults.js';
-import {createRenderer} from './game/render.js?v=rim-v3';
+import {createRenderer} from './game/render.js?v=rhythm-fix1';
 import {goalEffect,goalEffects,goalPalettes} from './game/goal-effects.js?v=4de8561';
-import {newMatch,charge,release,advance} from './game/match.js?v=f8974d5';
-import {player} from './variant.js?v=f8974d5';
+import {newMatch,charge,release,advance} from './game/match.js?v=rhythm-fix1';
+import {player} from './variant.js?v=rhythm-fix1';
+import {gaugeTimeForPower,shotGaugeFor} from './game/shot-gauge.js?v=rhythm-fix1';
 const el=id=>document.getElementById(id);
 const shape=el('shape'),palette=el('palette'),again=el('again'),canvas=el('view');
 goalEffects.forEach((x,i)=>shape.add(new Option((i+1)*10+'골 · '+x[1],String(i))));
@@ -14,11 +15,14 @@ function replay(){
   cancelAnimationFrame(request);
   const count=Number(palette.value)*100+(Number(shape.value)+1)*10,effect=goalEffect(count);
   el('caption').textContent=count+'골 · '+effect.palette+' '+effect.label;
-  const game=newMatch(undefined,true);charge(game,0);release(game,843,()=>.5);
+  const game=newMatch(undefined,'rhythm');
+  game.goals=count-1;
+  const held=gaugeTimeForPower(.93,game.goals);
+  charge(game,0);release(game,held,()=>.5);
   const start=performance.now();
   // Isolated made-basket pose, no player records or economy.
-  advance(game,843+170+rules.flightMs,230);
-  game.goals=count;game.goalAt=start;game.since=start;
+  advance(game,held+shotGaugeFor('rhythm').detach(player.releaseMs)+rules.flightMs+.001,player.releaseMs);
+  game.goalAt=start;game.since=start;
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   function tick(ms){
     const shown=still?60:Math.min(ms-start,effect.duration+95);
