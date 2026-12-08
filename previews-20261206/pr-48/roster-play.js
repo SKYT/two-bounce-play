@@ -196,7 +196,7 @@ async function preparePlayer(){
   const lara=id==='lara';
   try{
     const [atlasImage,gripImage,spec]=await Promise.all([
-      image(lara?'./lara-cheer-head-v4.webp':'../assets/saemi-atlas.webp'),
+      image(lara?'./lara-cheer-ready-v6.webp':'../assets/saemi-atlas.webp'),
       lara?null:image('../assets/saemi-grip.webp'),
       lara?fetch('./lara-cheer-meta.json').then(r=>{if(!r.ok)throw Error('라라 정보 로드 실패');return r.json()}):player
     ]);
