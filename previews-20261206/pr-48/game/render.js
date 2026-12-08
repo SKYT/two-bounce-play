@@ -7,8 +7,8 @@ import {createCourtPainter} from './art/court.js?v=arcade-play1';
 import {createProjectionCache} from './projection.js';
 import {createHoopLayer} from './art/hoop.js?v=arcade-play1';
 
-import {layoutFrame, COURT_SIZE} from './frame.js';
-export {hitStop} from './frame.js';
+import {layoutFrame, COURT_SIZE, ARCADE_ACTOR_SCALE} from './frame.js?v=actor15';
+export {hitStop} from './frame.js?v=actor15';
 
 const {width, height} = COURT_SIZE;
 
@@ -55,9 +55,9 @@ function gauge(ctx, feet, band, power) {
   ctx.stroke();
 }
 
-function drawRhythmGauge(ctx, feet, {power,timing}) {
-  const h=88,w=9,x=Math.max(6,Math.min(width-w-6,feet.x>320?feet.x-30:feet.x+27));
-  const y=Math.max(8,Math.min(height-h-8,feet.y-h-12));
+function drawRhythmGauge(ctx, feet, {power,timing}, proportion=1) {
+  const h=88,w=9,x=Math.max(6,Math.min(width-w-6,feet.x>320?feet.x-30*proportion:feet.x+27*proportion));
+  const y=Math.max(8,Math.min(height-h-8,feet.y-h-12*proportion));
   ctx.fillStyle='#0c3031';
   ctx.fillRect(x,y,w,h);
   const fill=Math.round(h*power);
@@ -66,7 +66,7 @@ function drawRhythmGauge(ctx, feet, {power,timing}) {
 }
 
 // Gauge renderers are display-only; a new shape can reuse any timing profile.
-/** @type {Record<string,(ctx:CanvasRenderingContext2D, feet:{x:number,y:number}, state:{band:{low:number,high:number},power:number,timing:string|null})=>void>} */
+/** @type {Record<string,(ctx:CanvasRenderingContext2D, feet:{x:number,y:number}, state:{band:{low:number,high:number},power:number,timing:string|null},proportion?:number)=>void>} */
 const gaugePainters = {
   'classic-bar': (ctx,feet,state)=>gauge(ctx,feet,state.band,state.power),
   'rhythm-bar': drawRhythmGauge
@@ -116,7 +116,7 @@ function drawGoal(ctx, rim, age, perfect, reduced) {
   ctx.restore();
 }
 
-export async function createRenderer(canvas, scene, rules, arcade=false) {
+export async function createRenderer(canvas, scene, rules, arcade=false, actorScale=arcade?ARCADE_ACTOR_SCALE:1) {
   const ctx = canvas.getContext('2d');
   const actor = await loadPlayer(scene.player);
   const ball = createBallSprite(scene.ball);
@@ -133,7 +133,7 @@ export async function createRenderer(canvas, scene, rules, arcade=false) {
 
   return function draw(game, now, markNextSpot = false, elementFX = false) {
     const reduced = motion.matches;
-    const f = layoutFrame({game, now, scene, rules, actor, reduced, projectView});
+    const f = layoutFrame({game, now, scene, rules, actor, reduced, projectView, actorScale});
     const viewport=arcade?fitArcadeCanvas(canvas,width,height,ctx):null;
     if(!viewport){
       fitCanvas(canvas,width,height,ctx);
@@ -228,7 +228,7 @@ export async function createRenderer(canvas, scene, rules, arcade=false) {
       // half-ring over the same stroke so the highlight remains continuous.
       if(effect) drawElementGoal(ctx,f.view,scene.hoop,f.goal.age,effect,reduced,scene.camera.angle);
     }
-    if (f.gauge) (gaugePainters[f.gauge.style] ?? gaugePainters['classic-bar'])(ctx,f.feet,f.gauge);
+    if (f.gauge) (gaugePainters[f.gauge.style] ?? gaugePainters['classic-bar'])(ctx,f.feet,f.gauge,f.proportion);
     if (mirror) ctx.transform(-1,0,0,1,width,0);
     const fxRim=mirror ? {...f.rim,x:width-f.rim.x} : f.rim;
     if (!effect) drawGoal(ctx,fxRim,f.goal.age,f.goal.perfect,reduced);

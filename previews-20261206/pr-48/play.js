@@ -1,7 +1,7 @@
 import {stored} from './game/storage.js?v=arcade1';
 import {goalEffect,goalMilestone} from './game/goal-effects.js?v=4de8561';
 import {scene, rules} from './game/defaults.js';
-import {createRenderer} from './game/render.js?v=arcade-play1';
+import {createRenderer} from './game/render.js?v=actor15';
 import {newMatch,charge,cancelCharge,release,advance} from './game/match.js?v=home-items2';
 import {enableAudio,tone,swish,setMuted,isMuted,pauseAudio,resumeAudio} from './game/audio.js';
 import {player,feature} from './variant.js?v=home-items2';
@@ -10,6 +10,7 @@ let game,draw,frame=0,held=null,paused=null, matchBest=0;
 const vibration=$("simpleVibration");
 const vibrate=pattern=>{if(stored.vibration()) navigator.vibrate?.(pattern);};
 const sound=$('simpleSound');
+const originalSize=new URLSearchParams(location.search).get('actor')==='100';
 const testAt=new URLSearchParams(location.search).get('testAt')==='10';
 if(testAt)start.textContent='10번째 슛부터 테스트';
 const image=async path=>{const x=new Image();x.src=path;await x.decode();return x};
@@ -119,5 +120,5 @@ $('retry').onclick=begin;
 start.onclick=begin;setMuted(!stored.sound());soundText();vibrationText();showRecords();
 try{
   const [atlasImage,gripImage]=await Promise.all([image('../assets/saemi-atlas.webp'),image('../assets/saemi-grip.webp')]);
-  draw=await createRenderer(canvas,{...scene,player:{...player,atlasImage,gripImage}},rules,true);start.disabled=false;
+  draw=await createRenderer(canvas,{...scene,player:{...player,atlasImage,gripImage}},rules,true,originalSize?1:undefined);start.disabled=false;
 }catch(e){console.error(e);start.textContent='다시 불러오기';start.disabled=false;start.onclick=()=>location.reload()}

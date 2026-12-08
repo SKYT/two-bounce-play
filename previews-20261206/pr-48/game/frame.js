@@ -1,12 +1,13 @@
-import {runEarlyBonus} from './run-items.js?v=home-items2';
+import {runEarlyBonus} from './run-items.js';
 // Where everything is on one frame, as plain data: camera, player pose, ball, shadows, effects.
 // render.js only draws what this returns, so the rules of motion can be tested in Node and a different
 // renderer (PixiJS, a replay exporter) can reuse them unchanged.
 import {makeProjection} from './projection.js';
 import {WALL_CONTACT, techniqueProfile, defenseBand, wallProfile} from './defense.js';
-import {shotGaugeFor} from './shot-gauge.js?v=home-items2';
+import {shotGaugeFor} from './shot-gauge.js';
 
 export const COURT_SIZE = {width: 400, height: 500};
+export const ARCADE_ACTOR_SCALE = 1.15;
 const mix = (a,b,t) => a + (b-a)*t;
 const between = (a,b,t) => ({x:mix(a.x,b.x,t), y:mix(a.y,b.y,t)});
 
@@ -98,7 +99,7 @@ function wallFrame(view,spot,actor,player,scene,kind,blocked) {
 }
 
 // actor: a loaded player (pose/hand only). reduced: prefers-reduced-motion.
-export function layoutFrame({game, now, scene, rules, actor, reduced = false, size = COURT_SIZE, projectView = makeProjection}) {
+export function layoutFrame({game, now, scene, rules, actor, reduced = false, size = COURT_SIZE, projectView = makeProjection, actorScale = 1}) {
   const {phase, shot, spot, band} = game;
   const fx = scene.effects || {};
   const player = scene.player;
@@ -112,7 +113,10 @@ export function layoutFrame({game, now, scene, rules, actor, reduced = false, si
   const rim = {x:floor.x, y:floor.y-view.lift};
   let face = feet.x > rim.x ? -1 : 1;
   const aim = face;
-  const scale = view.scale*player.heightM/player.standingPixels;
+  // Size the art around its foot pivot without changing world geometry or jump displacement.
+  const proportion = game.defense ? 1 : actorScale;
+  const scale = view.scale*player.heightM/player.standingPixels*proportion;
+  const keepLift = pose => proportion===1 ? pose : {...pose,lift:pose.lift/proportion};
   const diameter = view.scale*scene.ball.diameterM, netLength = view.scale*scene.hoop.netLengthM;
 
   let shake = null;
@@ -153,7 +157,7 @@ export function layoutFrame({game, now, scene, rules, actor, reduced = false, si
   }
   const originalPose = actor.pose(poseState,poseTime);
   const technique=phase==='flight'?shot?.defense?.technique:null;
-  const pose=techniquePose(originalPose,technique);
+  const pose=keepLift(techniquePose(originalPose,technique));
   feet.x+=fadeOffset(originalPose,face,scale,technique);
 
   let center = actor.hand(feet,face,scale,pose);
@@ -168,7 +172,7 @@ export function layoutFrame({game, now, scene, rules, actor, reduced = false, si
     center=flight.center; ballFloor=flight.floor;
   } else if (phase === 'flight' && elapsed >= detach) {
     const t = Math.min(1,(elapsed-detach)/rules.flightMs);
-    const from = actor.hand(feet,face,scale,actor.pose('flight',rigRelease));
+    const from = actor.hand(feet,face,scale,keepLift(actor.pose('flight',rigRelease)));
     const target = view.floor({x:shot.contact,y:105});
     const along = u => {
       const point=between(from,{x:target.x,y:target.y-view.lift},u);
@@ -210,7 +214,7 @@ export function layoutFrame({game, now, scene, rules, actor, reduced = false, si
       center.y -= bounce < .56 ? view.lift*(1-u)+42*Math.sin(Math.PI*u) : 34*Math.sin(Math.PI*u);
     }
   } else if (phase === 'fumble') {
-    const from = actor.hand(feet,face,scale,actor.pose('hold',rules.chargeMs));
+    const from = actor.hand(feet,face,scale,keepLift(actor.pose('hold',rules.chargeMs)));
     const u = Math.min(1,elapsed/rules.recoveryMs), ground = feet.y-7*scale;
     center.x = mix(from.x,feet.x+13*face*scale,u);
     center.y = u < .35 ? mix(from.y,ground,(u/.35)**2) :
@@ -258,14 +262,14 @@ export function layoutFrame({game, now, scene, rules, actor, reduced = false, si
   }
 
   const ghosts = [];
-  if (phase === 'flight' && fx.afterimage && !reduced && pose.lift > 6) {
+  if (phase === 'flight' && fx.afterimage && !reduced && pose.lift*proportion > 6) {
     const {count, stepMs, alpha} = fx.afterimage;
     for (let k = count; k >= 1; k--) {
       const stamp = Math.max(0, elapsed-k*stepMs);
       // Once the ball leaves, a fading gather hand would appear to keep holding it.
       if ((player.shotRig || player.mannequin || player.courtWardrobe) && elapsed >= detach && stamp < detach) continue;
       const past=actor.pose('flight',poseAt(stamp));
-      const ghost={pose:techniquePose(past,technique), alpha:alpha*(1-(k-1)/count)};
+      const ghost={pose:keepLift(techniquePose(past,technique)), alpha:alpha*(1-(k-1)/count)};
       if(technique==='fade') {
         const base=view.floor(spot);
         ghosts.push({...ghost,feet:{...base,x:base.x+fadeOffset(past,face,scale,technique)}});
@@ -282,7 +286,7 @@ export function layoutFrame({game, now, scene, rules, actor, reduced = false, si
   }
 
   return {
-    view, feet, rim, face, scale, pose, ghosts, shadows, shake, ripple, dust, rimWobble, glow,
+    view, feet, rim, face, scale, proportion, pose, ghosts, shadows, shake, ripple, dust, rimWobble, glow,
     wall: game.defense ? wallFrame(view,spot,actor,player,scene,phase==='flight'||phase==='bounce'?shot?.defense?.wall??game.defense.wall:game.defense.wall,phase==='bounce'&&!!shot?.defense?.blocked) : null,
     ball: {x:center.x, y:center.y, diameter, spin, floor:ballFloor},
     releaseCue, trail,
