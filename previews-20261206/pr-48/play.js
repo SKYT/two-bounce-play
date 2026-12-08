@@ -1,3 +1,4 @@
+import {stored} from './game/storage.js?v=arcade1';
 import {goalEffect,goalMilestone} from './game/goal-effects.js?v=4de8561';
 import {scene, rules} from './game/defaults.js';
 import {createRenderer} from './game/render.js?v=home-items2';
@@ -5,7 +6,9 @@ import {newMatch,charge,cancelCharge,release,advance} from './game/match.js?v=ho
 import {enableAudio,tone,swish,setMuted,isMuted,pauseAudio,resumeAudio} from './game/audio.js';
 import {player,feature} from './variant.js?v=home-items2';
 const $=s=>document.getElementById(s), start=$('simpleStart'), lobby=$('lobby'), court=$('court'), shot=$('shoot'), canvas=$('view'), status=$('status'), exit=$('exitDialog'), choice=$('runItemDialog'), result=$('gameOver');
-let game,draw,frame=0,held=null,paused=null;
+let game,draw,frame=0,held=null,paused=null, matchBest=0;
+const vibration=$("simpleVibration");
+const vibrate=pattern=>{if(stored.vibration()) navigator.vibrate?.(pattern);};
 const sound=$('simpleSound');
 const testAt=new URLSearchParams(location.search).get('testAt')==='10';
 if(testAt)start.textContent='10번째 슛부터 테스트';
@@ -29,16 +32,18 @@ function offer(){
 }
 function event(e){
   if(!e)return;
-  if(e==='firstBounce'){tone(155,.13);navigator.vibrate?.(10);return}
-  if(e==='over'){held=null;shot.hidden=true;result.hidden=false;$('result').textContent=game.attempts+'번 슛 · '+game.goals+'골'+(game.runItems?' · '+game.runItems.points+'점':'');$('retry').focus()}
+  if(e==='firstBounce'){tone(155,.13);vibrate(10);return}
+  if(e==='over'){if(!testAt) stored.recordRun(matchBest);held=null;shot.hidden=true;result.hidden=false;$('result').textContent=game.attempts+'번 슛 · '+game.goals+'골'+(game.runItems?' · '+game.runItems.points+'점':'');$('retry').focus()}
   if(e==='fumble'){held=null;tone(180,.1)}
   if(e==='release')tone(400,.07);
   if(e==='miss')tone(310,.13);
-  if(e==='secondBounce'||e==='freeThrow'){tone(125,.12);navigator.vibrate?.(10)}
+  if(e==='secondBounce'||e==='freeThrow'){tone(125,.12);vibrate(10)}
   const basket=e==='perfect'||e==='goal', milestone=basket&&goalMilestone(game.goals);
   if(basket){
+    matchBest=Math.max(matchBest,game.streak);
+    if(!testAt && matchBest>stored.best()) stored.setBest(matchBest);
     if(e==='perfect')swish();else tone(740,.13);
-    const combo=game.streak===3;navigator.vibrate?.(e==='perfect'?[18,34,28]:milestone||combo?[28,38,20]:24);if(milestone||combo)tone(milestone?1040:880,.12);
+    const combo=game.streak===3;vibrate(e==='perfect'?[18,34,28]:milestone||combo?[28,38,20]:24);if(milestone||combo)tone(milestone?1040:880,.12);
   }
   status.textContent=milestone?game.goals+'골 · '+goalEffect(game.goals).palette+' '+goalEffect(game.goals).label+'! · '+msg[e]:(msg[e]??'');
   if(e==='release')status.textContent=({perfect:'PERFECT 타이밍 · 슛',timed:'좋은 타이밍 · 슛',early:'조금 빠름 · 슛',late:'조금 늦음 · 슛'})[game.shot.gaugeTiming]??msg[e];
@@ -57,7 +62,7 @@ const disarm=()=>{if(history.state?.twoBounceStep)history.back()};
 function cancel(){held=null;if(game?.phase==='hold')cancelCharge(game)}
 function begin(){
   if(!draw||document.hidden)return;
-  arm();cancelAnimationFrame(frame);paused=null;held=null;game=newMatch(undefined,'rhythm');
+  arm();cancelAnimationFrame(frame);paused=null;held=null;matchBest=0;game=newMatch(undefined,'rhythm');
   game.runItems=feature.newRunItems();
   if(testAt){game.goals=9;game.attempts=9;}
   lobby.hidden=true;court.hidden=false;shot.hidden=false;result.hidden=true;
@@ -82,12 +87,25 @@ function state(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseAudio();else resumeAudio();state()});
 const settings=$('simpleSettings'), settingsBtn=$('simpleSettingsButton');
-function settingsOpen(on){settings.hidden=!on;start.hidden=on;settingsBtn.hidden=on;(on?sound:settingsBtn).focus()}
+function settingsOpen(on){settings.hidden=!on;for(const id of ['arcadeTitle','arcadeScore','arcadeActions']) $(id).inert=on;(on?sound:settingsBtn).focus()}
 settingsBtn.onclick=()=>{arm();settingsOpen(true)};
 $('simpleSettingsBack').onclick=()=>{settingsOpen(false);disarm()};
 function soundText(){sound.textContent=isMuted()?'소리 꺼짐':'소리 켜짐';sound.setAttribute('aria-pressed',String(!isMuted()))}
-sound.onclick=()=>{setMuted(!isMuted());soundText()};
-function home(){cancelAnimationFrame(frame);frame=0;paused=null;cancel();if(choice?.open)choice.close();court.hidden=true;lobby.hidden=false;settingsOpen(false);start.focus();disarm()}
+sound.onclick=()=>{setMuted(!isMuted());stored.setSound(!isMuted());soundText()};
+function vibrationText(){const on=stored.vibration();vibration.textContent=on?'진동 켜짐':'진동 꺼짐';vibration.setAttribute('aria-pressed',String(on));}
+vibration.onclick=()=>{stored.setVibration(!stored.vibration());vibrationText();};
+function showRecords(){
+  const history=stored.runs();
+  $('arcadeBest').textContent=String(stored.best());
+  $('arcadeHistory').replaceChildren(...Array.from({length:10},(_,i)=>{
+    const row=document.createElement('li'), rank=document.createElement('span'), score=document.createElement('span');
+    rank.textContent=String(i+1).padStart(2,'0');
+    score.textContent=history[i]==null?'·':String(history[i]);
+    if(history[i]==null) score.setAttribute('aria-label','기록 없음');
+    row.append(rank,score);return row;
+  }));
+}
+function home(){cancelAnimationFrame(frame);frame=0;paused=null;cancel();if(choice?.open)choice.close();court.hidden=true;lobby.hidden=false;settingsOpen(false);showRecords();start.focus();disarm()}
 function back(){if(!court.hidden){if(game.phase==='over')home();else if(!exit.open){arm();exit.showModal();state()}}else if(!settings.hidden){settingsOpen(false);disarm()}}
 window.addEventListener('popstate',()=>{if(!court.hidden){arm();if(exit.open)resumeExit();else back()}else if(!settings.hidden){settingsOpen(false)}});
 $('leave').onclick=back;$('runItemBack').onclick=back;
@@ -98,7 +116,7 @@ $('exitConfirm').onclick=()=>{exit.close();home();};
 exit.onclose=resumeAfterExit;
 if(choice)choice.oncancel=e=>e.preventDefault();
 $('retry').onclick=begin;
-start.onclick=begin;soundText();
+start.onclick=begin;setMuted(!stored.sound());soundText();vibrationText();showRecords();
 try{
   const [atlasImage,gripImage]=await Promise.all([image('../assets/saemi-atlas.webp'),image('../assets/saemi-grip.webp')]);
   draw=await createRenderer(canvas,{...scene,player:{...player,atlasImage,gripImage}},rules);start.disabled=false;
