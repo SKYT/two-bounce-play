@@ -1,7 +1,7 @@
 import {stored} from './game/storage.js?v=arcade1';
 import {goalEffect,goalMilestone} from './game/goal-effects.js?v=4de8561';
 import {scene, rules} from './game/defaults.js';
-import {createRenderer} from './game/render.js?v=home-items2';
+import {createRenderer} from './game/render.js?v=arcade-play1';
 import {newMatch,charge,cancelCharge,release,advance} from './game/match.js?v=home-items2';
 import {enableAudio,tone,swish,setMuted,isMuted,pauseAudio,resumeAudio} from './game/audio.js';
 import {player,feature} from './variant.js?v=home-items2';
@@ -59,7 +59,7 @@ function tick(now){
 }
 const arm=()=>{if(!history.state?.twoBounceStep)history.pushState({twoBounceStep:true},'')};
 const disarm=()=>{if(history.state?.twoBounceStep)history.back()};
-function cancel(){held=null;if(game?.phase==='hold')cancelCharge(game)}
+function cancel(){held=null;delete shot.dataset.pressed;if(game?.phase==='hold')cancelCharge(game)}
 function begin(){
   if(!draw||document.hidden)return;
   arm();cancelAnimationFrame(frame);paused=null;held=null;matchBest=0;game=newMatch(undefined,'rhythm');
@@ -69,13 +69,13 @@ function begin(){
   status.textContent='초록일 때 놓기 · 밝은 초록은 PERFECT';
   score();shot.focus();tick(performance.now());
 }
-function press(id){if(court.hidden||document.hidden||exit.open||choice?.open||paused!==null||held!==null||!charge(game,performance.now()))return false;held=id;enableAudio();
+function press(id){if(court.hidden||document.hidden||exit.open||choice?.open||paused!==null||held!==null||!charge(game,performance.now()))return false;held=id;shot.dataset.pressed='true';enableAudio();
   status.textContent='공이 올라오는 박자에 놓으세요 · 빨강은 늦어요';return true}
-function lift(id){if(held!==id)return;held=null;event(release(game,performance.now()))}
+function lift(id){if(held!==id)return;held=null;delete shot.dataset.pressed;event(release(game,performance.now()))}
 for(const el of [canvas,shot]){
   el.onpointerdown=e=>{if(e.button===0&&press(e.pointerId)){el.setPointerCapture(e.pointerId);e.preventDefault()}};
   el.onpointerup=e=>lift(e.pointerId);
-  el.onpointercancel=e=>{if(held===e.pointerId)cancel()};
+  el.onpointercancel=el.onlostpointercapture=e=>{if(held===e.pointerId)cancel()};
 }
 shot.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)press('key')}};
 shot.onkeyup=e=>{if(e.key===' '||e.key==='Enter')lift('key')};
@@ -119,5 +119,5 @@ $('retry').onclick=begin;
 start.onclick=begin;setMuted(!stored.sound());soundText();vibrationText();showRecords();
 try{
   const [atlasImage,gripImage]=await Promise.all([image('../assets/saemi-atlas.webp'),image('../assets/saemi-grip.webp')]);
-  draw=await createRenderer(canvas,{...scene,player:{...player,atlasImage,gripImage}},rules);start.disabled=false;
+  draw=await createRenderer(canvas,{...scene,player:{...player,atlasImage,gripImage}},rules,true);start.disabled=false;
 }catch(e){console.error(e);start.textContent='다시 불러오기';start.disabled=false;start.onclick=()=>location.reload()}

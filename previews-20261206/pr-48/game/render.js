@@ -1,14 +1,14 @@
-import {goalEffect,goalMilestone} from './goal-effects.js?v=4de8561';
-import {drawElementGoal} from './goal-fx-render.js?v=rim-v3';
-import {fitCanvas} from './canvas-resolution.js';
+import {goalEffect,goalMilestone} from './goal-effects.js';
+import {drawElementGoal} from './goal-fx-render.js';
+import {fitCanvas,fitArcadeCanvas} from './canvas-resolution.js?v=arcade-play1';
 import {loadPlayer} from './player-renderer.js';
 import {createBallSprite} from './art/ball.js';
-import {createCourtPainter} from './art/court.js';
+import {createCourtPainter} from './art/court.js?v=arcade-play1';
 import {createProjectionCache} from './projection.js';
-import {createHoopLayer} from './art/hoop.js';
+import {createHoopLayer} from './art/hoop.js?v=arcade-play1';
 
-import {layoutFrame, COURT_SIZE} from './frame.js?v=home-items2';
-export {hitStop} from './frame.js?v=home-items2';
+import {layoutFrame, COURT_SIZE} from './frame.js';
+export {hitStop} from './frame.js';
 
 const {width, height} = COURT_SIZE;
 
@@ -116,15 +116,17 @@ function drawGoal(ctx, rim, age, perfect, reduced) {
   ctx.restore();
 }
 
-export async function createRenderer(canvas, scene, rules) {
+export async function createRenderer(canvas, scene, rules, arcade=false) {
   const ctx = canvas.getContext('2d');
   const actor = await loadPlayer(scene.player);
   const ball = createBallSprite(scene.ball);
   const drawHoop = createHoopLayer(width,height);
-  const drawCourt = createCourtPainter(scene.court,scene.hoop.depthM);
+  const courtStyle=arcade ? {...scene.court,line:'#fff0cf',lineWidth:2.1,key:'#7138293a'} : scene.court;
+  const hoopScene=arcade ? {...scene,hoop:{...scene.hoop,edge:'#253e58',board:'#f3ddc3',rim:'#ff7840',pad:'#3555a3'}} : scene;
+  const drawCourt = createCourtPainter(courtStyle,scene.hoop.depthM);
   const projectView = createProjectionCache();
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  canvas.style.backgroundColor = scene.court.floor;
+  canvas.style.backgroundColor = arcade ? 'transparent' : scene.court.floor;
   // Left-handed players use the right-handed art mirrored together with the whole court (hoop on the left).
   // A mirrored right-hander is a left-hander, so no extra sprites are needed. Text is drawn unmirrored.
   const mirror = scene.player.hand === 'left';
@@ -132,12 +134,26 @@ export async function createRenderer(canvas, scene, rules) {
   return function draw(game, now, markNextSpot = false, elementFX = false) {
     const reduced = motion.matches;
     const f = layoutFrame({game, now, scene, rules, actor, reduced, projectView});
-    fitCanvas(canvas, width, height, ctx);
+    const viewport=arcade?fitArcadeCanvas(canvas,width,height,ctx):null;
+    if(!viewport){
+      fitCanvas(canvas,width,height,ctx);
+      ctx.clearRect(0,0,width,height);
+    }
     ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0,0,width,height);
+    if(viewport){
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(viewport.left-8,viewport.top-2,viewport.width+16,viewport.height+12);
+      ctx.clip();
+    }
     if (f.shake) ctx.translate(f.shake.x,f.shake.y);
     if (mirror) ctx.transform(-1,0,0,1,width,0);
     drawCourt(ctx,f.view.project);
+    if(viewport) {
+      ctx.restore();
+      if(f.shake) ctx.translate(f.shake.x,f.shake.y);
+      if(mirror) ctx.transform(-1,0,0,1,width,0);
+    }
     if (f.glow) {
       const g = ctx.createRadialGradient(f.glow.x,f.glow.y,0,f.glow.x,f.glow.y,f.glow.r);
       g.addColorStop(0,`rgba(255,214,140,${f.glow.alpha})`);
@@ -147,7 +163,7 @@ export async function createRenderer(canvas, scene, rules) {
     }
     ctx.save();
     ctx.translate(0,f.rimWobble);
-    drawHoop(ctx,f.view,scene,f.goal.age,reduced);
+    drawHoop(ctx,f.view,hoopScene,f.goal.age,reduced);
     const effect=elementFX && goalMilestone(game.goals) ? goalEffect(game.goals) : null;
     if(effect) drawElementGoal(ctx,f.view,scene.hoop,f.goal.age,effect,reduced);
     ctx.restore();
@@ -207,7 +223,7 @@ export async function createRenderer(canvas, scene, rules) {
     }
     if (f.grip) actor.drawGrip(ctx,f.feet,f.face,f.scale,f.pose);
     if (f.netInFront) {
-      drawHoop(ctx,f.view,scene,f.goal.age,reduced,true);
+      drawHoop(ctx,f.view,hoopScene,f.goal.age,reduced,true);
       // The foreground net redraw includes its orange rim. Repaint just that
       // half-ring over the same stroke so the highlight remains continuous.
       if(effect) drawElementGoal(ctx,f.view,scene.hoop,f.goal.age,effect,reduced,scene.camera.angle);

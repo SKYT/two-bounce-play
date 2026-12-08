@@ -45,9 +45,11 @@ export function createCourtPainter(court, rimDepth) {
     }
     ctx.strokeStyle=court.line;
     ctx.lineWidth=court.lineWidth;
-    for(const {projected,close,path} of paths) {
-      if(path)ctx.stroke(path);
-      else {ctx.beginPath();trace(ctx,projected,close);ctx.stroke();}
+    const key='key' in court && typeof court.key==='string'?court.key:null;
+    for(const [i,{projected,close,path}] of paths.entries()) {
+      if(!path) {ctx.beginPath();trace(ctx,projected,close);}
+      if(key&&i===1){ctx.fillStyle=key;if(path)ctx.fill(path);else ctx.fill();}
+      if(path)ctx.stroke(path);else ctx.stroke();
     }
   };
 }

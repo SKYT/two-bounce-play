@@ -46,6 +46,11 @@ function paint(ctx, projection, style, angleRad, age, reducedMotion, foreground)
   if(!foreground){
     shape([vertex(0,-.38,0),vertex(0,-.38,3.45),vertex(0,back,3.45)],edge,4);
     shape([vertex(0,-.38,2.45),vertex(0,back,3.4)],'#608486',2);
+    if ('pad' in style && typeof style.pad==='string'){
+      const weight=Math.max(5,projection.scale*.13);
+      shape([vertex(0,-.38,0),vertex(0,-.38,1.35)],edge,weight+2);
+      shape([vertex(0,-.38,.02),vertex(0,-.38,1.34)],style.pad,weight);
+    }
     shape([vertex(0,-.38,3.45),vertex(0,back,high-.08)],'#999888',2);
     shape([vertex(0,-.38,3.45),vertex(0,back,3.45)],'#c2c0b0',2);
     const cosine=Math.cos(angleRad);

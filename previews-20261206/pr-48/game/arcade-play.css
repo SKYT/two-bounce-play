@@ -1,0 +1,70 @@
+/* The stage owns the entire viewport. HUD and controls float above the canvas. */
+body[data-simple-start] #court {
+  --play-top:max(10px,var(--safe-top,env(safe-area-inset-top,0px)));
+  --play-right:max(10px,var(--safe-right,env(safe-area-inset-right,0px)));
+  --play-bottom:max(12px,var(--safe-bottom,env(safe-area-inset-bottom,0px)));
+  --play-left:max(10px,var(--safe-left,env(safe-area-inset-left,0px)));
+  --play-horizon:33%;
+  position:fixed;inset:0;isolation:isolate;display:block;overflow:hidden;
+  background:linear-gradient(#2685db 0 var(--play-horizon),#cd785b var(--play-horizon) 100%);
+  height:auto;width:auto;padding:var(--play-top) var(--play-right) var(--play-bottom) var(--play-left);text-align:left;color:#fff6d5;
+}
+.arcade-scenery {
+  position:absolute;left:50%;transform:translateX(-50%);
+  /* 3:2 scenery, fence base is at 43.2% of the artwork. Fit without stretching,
+     and align that seam to 33% of the viewport even on very tall phones. */
+  width:max(100vw,177dvh);max-width:none;height:auto;
+  top:calc(33dvh - max(28.8vw,51dvh));
+  image-rendering:pixelated;pointer-events:none;z-index:-1;
+}
+body[data-simple-start] #court #view,
+body[data-simple-start] #court:has(#gameOver:not([hidden])) #view {
+  position:absolute;inset:0;display:block;width:100%;height:100%;aspect-ratio:auto;
+  margin:0;border-radius:0;touch-action:none;image-rendering:pixelated;
+}
+body[data-simple-start] #court #leave,
+body[data-simple-start] #court #shoot {
+  position:absolute;z-index:2;display:grid;place-content:center;gap:2px;
+  border:2px solid #fff0b8;border-radius:6px;
+  box-shadow:0 4px #372239,inset 0 -4px #24132748;
+  font-weight:950;line-height:1.08;
+}
+body[data-simple-start] #court #leave {
+  top:var(--play-top);left:var(--play-left);min-width:66px;min-height:44px;
+  padding:6px 10px;background:#1b3667ed;color:#fff4ce;text-align:center;
+}
+body[data-simple-start] #court #shoot {
+  bottom:var(--play-bottom);right:var(--play-right);width:clamp(98px,28vw,146px);min-height:clamp(54px,10dvh,78px);
+  background:#ffb330;color:#2f1c30;text-align:center;font-size:clamp(18px,4vw,23px);
+  isolation:isolate;transition:transform .08s,background-color .08s,box-shadow .08s;
+}
+#shoot small {font-size:10px;font-weight:900}
+body[data-simple-start] #court #shoot[data-pressed], body[data-simple-start] #court #shoot:active {
+  background:#ffff9d;transform:translateY(3px) scale(.96);
+  box-shadow:0 1px #372239,inset 0 0 0 2px #aa5319,0 0 12px #ffd26e8a;
+}
+body[data-simple-start] #court button:focus-visible {outline:3px solid #b8ffbe;outline-offset:2px}
+body[data-simple-start] #court > .scorebar {
+  position:absolute;z-index:1;top:var(--play-top);right:var(--play-right);
+  max-width:calc(100% - var(--play-left) - var(--play-right) - 78px);
+  display:flex;justify-content:flex-end;align-items:baseline;gap:3px 9px;flex-wrap:wrap;
+  padding:5px 9px;background:#231b31eb;border:1px solid #ffe5aa88;border-radius:6px;color:#fff2d0;
+  pointer-events:none;text-align:right;font-size:clamp(11px,2.9vw,13px);
+}
+body[data-simple-start] #court > .scorebar strong {font-size:clamp(13px,3.7vw,16px);color:#ffe18d}
+body[data-simple-start] #court #status {
+  position:absolute;z-index:1;bottom:var(--play-bottom);left:var(--play-left);margin:0;
+  max-width:min(360px,calc(100% - var(--play-left) - var(--play-right) - clamp(98px,28vw,146px) - 12px));
+  padding:6px 8px;border-radius:5px;background:#2b2033e8;color:#fff1cf;
+  font-size:clamp(11px,2.9vw,13px);line-height:1.35;pointer-events:none;
+}
+body[data-simple-start] #court #gameOver {
+  position:absolute;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:min(345px, calc(100% - var(--play-right) - var(--play-left)));
+  padding:14px;background:#251931f5;border:2px solid #e3bc7d;border-radius:8px;text-align:center;
+}
+body[data-simple-start] #court #gameOver button {min-height:44px}
+@media (prefers-reduced-motion:reduce) {
+  body[data-simple-start] #court #shoot {transition:none}
+  body[data-simple-start] #court #shoot[data-pressed],body[data-simple-start] #court #shoot:active {transform:none}
+}
