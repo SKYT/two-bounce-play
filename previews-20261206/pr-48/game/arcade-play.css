@@ -75,3 +75,35 @@ body[data-simple-start] :is(#exitDialog,#runItemDialog) {
 body[data-simple-start] :is(#exitDialog,#runItemDialog)::backdrop {background:#201229a8}
 body[data-simple-start] #exitContinue {background:#ffb330;color:#2f1c30;font-weight:900}
 body[data-simple-start] :is(#exitConfirm,#runItemBack) {background:#263e70;color:#fff4cd;min-height:44px}
+
+/* Ball-only arcade input. Only its illustration moves; its hit area stays put. */
+body[data-simple-start] #court #shoot.arcade-shot {
+  --shot-size:clamp(62px,11dvh,80px);
+  bottom:var(--play-bottom);left:50%;right:auto;
+  width:var(--shot-size);height:var(--shot-size);min-height:0;
+  transform:translateX(-50%);padding:0;border:0;border-radius:50%;
+  background:none;box-shadow:none;transition:none;touch-action:none;
+  -webkit-tap-highlight-color:transparent;overflow:visible;
+}
+#shoot.arcade-shot[aria-disabled="true"] {cursor:default}
+.arcade-shot-art {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.arcade-shot-artwork,.arcade-shot-ball,.arcade-shot-wind {transform-origin:40px 40px}
+.arcade-shot-ready,.arcade-shot-wind,.arcade-shot-release,.arcade-shot-locked {opacity:0}
+.arcade-shot[data-shot-state="ready"] .arcade-shot-ready {opacity:.85;animation:arcade-ball-ready 500ms steps(4,end) 1}
+.arcade-shot[data-shot-state="charging"] .arcade-shot-ball {animation:arcade-ball-spin 560ms steps(12,end) infinite}
+.arcade-shot[data-shot-state="charging"] .arcade-shot-wind {opacity:1;animation:arcade-ball-spin 420ms steps(10,end) infinite}
+.arcade-shot[data-shot-state="release"] .arcade-shot-release {opacity:1;animation:arcade-ball-release 135ms steps(3,end) 1}
+.arcade-shot[data-shot-state="locked"] .arcade-shot-artwork {opacity:.62;animation:arcade-ball-wait 740ms steps(6,end) infinite}
+.arcade-shot[data-shot-state="locked"] .arcade-shot-locked {opacity:.62}
+#court:has(#shoot.arcade-shot) #status {
+  bottom:calc(var(--play-bottom) + clamp(62px,11dvh,80px) + 3px);
+  left:50%;transform:translateX(-50%);width:max-content;
+  max-width:calc(100% - var(--play-left) - var(--play-right));text-align:center;
+}
+@keyframes arcade-ball-spin {to {transform:rotate(360deg)}}
+@keyframes arcade-ball-wait {0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+@keyframes arcade-ball-ready {0%,45%{opacity:1}25%,70%{opacity:.36}100%{opacity:.85}}
+@keyframes arcade-ball-release {from{opacity:1}to{opacity:0}}
+@media (prefers-reduced-motion:reduce) {
+  .arcade-shot * {animation:none!important}
+}

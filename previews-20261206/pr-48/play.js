@@ -3,10 +3,16 @@ import {goalEffect,goalMilestone} from './game/goal-effects.js?v=4de8561';
 import {scene, rules} from './game/defaults.js';
 import {createRenderer} from './game/render.js?v=actor15';
 import {newMatch,charge,cancelCharge,release,advance} from './game/match.js?v=home-items2';
-import {enableAudio,tone,swish,setMuted,isMuted,pauseAudio,resumeAudio} from './game/audio.js';
+import {enableAudio,tone,swish,setMuted,isMuted,pauseAudio,resumeAudio,startShotCharge,stopShotCharge,shotLaunchSound} from './game/audio.js?v=ball1';
+import {mountShotControl,paintShotControl} from './game/shot-control.js?v=ball1';
 import {player,feature} from './variant.js?v=home-items2';
 const $=s=>document.getElementById(s), start=$('simpleStart'), lobby=$('lobby'), court=$('court'), shot=$('shoot'), canvas=$('view'), status=$('status'), exit=$('exitDialog'), choice=$('runItemDialog'), result=$('gameOver');
 let game,draw,frame=0,held=null,paused=null, matchBest=0;
+const ballControl=new URLSearchParams(location.search).get('shot')==='ball';
+if(ballControl)mountShotControl(shot);
+function syncShotControl(now=performance.now()){
+  if(ballControl&&game)paintShotControl(shot,game.phase,now-game.since,court.hidden||document.hidden||exit.open||choice.open||paused!==null);
+}
 const vibration=$("simpleVibration");
 const vibrate=pattern=>{if(stored.vibration()) navigator.vibrate?.(pattern);};
 const sound=$('simpleSound');
@@ -35,8 +41,8 @@ function event(e){
   if(!e)return;
   if(e==='firstBounce'){tone(155,.13);vibrate(10);return}
   if(e==='over'){if(!testAt) stored.recordRun(matchBest);held=null;shot.hidden=true;result.hidden=false;$('result').textContent=game.attempts+'번 슛 · '+game.goals+'골'+(game.runItems?' · '+game.runItems.points+'점':'');$('retry').focus()}
-  if(e==='fumble'){held=null;delete shot.dataset.pressed;tone(180,.1)}
-  if(e==='release')tone(400,.07);
+  if(e==='fumble'){held=null;delete shot.dataset.pressed;if(ballControl)stopShotCharge();tone(180,.1)}
+  if(e==='release'){if(ballControl)shotLaunchSound();else tone(400,.07);}
   if(e==='miss')tone(310,.13);
   if(e==='secondBounce'||e==='freeThrow'){tone(125,.12);vibrate(10)}
   const basket=e==='perfect'||e==='goal', milestone=basket&&goalMilestone(game.goals);
@@ -55,25 +61,25 @@ function event(e){
 }
 function tick(now){
   frame=0;if(court.hidden||paused!==null)return;
-  event(advance(game,now,player.releaseMs));draw(game,now,false,true);
+  event(advance(game,now,player.releaseMs));syncShotControl(now);draw(game,now,false,true);
   if(game.phase!=='over')frame=requestAnimationFrame(tick);
 }
 const arm=()=>{if(!history.state?.twoBounceStep)history.pushState({twoBounceStep:true},'')};
 const disarm=()=>{if(history.state?.twoBounceStep)history.back()};
-function cancel(){held=null;delete shot.dataset.pressed;if(game?.phase==='hold')cancelCharge(game)}
+function cancel(){if(ballControl)stopShotCharge();held=null;delete shot.dataset.pressed;if(game?.phase==='hold')cancelCharge(game);syncShotControl()}
 function begin(){
   if(!draw||document.hidden)return;
   arm();cancelAnimationFrame(frame);paused=null;held=null;matchBest=0;game=newMatch(undefined,'rhythm');
   game.runItems=feature.newRunItems();
   if(testAt){game.goals=9;game.attempts=9;}
   lobby.hidden=true;court.hidden=false;shot.hidden=false;result.hidden=true;
-  status.textContent='초록일 때 놓기 · 밝은 초록은 PERFECT';
+  status.textContent=ballControl?'공 버튼 누르기 · 초록에서 놓기':'초록일 때 놓기 · 밝은 초록은 PERFECT';
   score();shot.focus();tick(performance.now());
 }
-function press(id){if(court.hidden||document.hidden||exit.open||choice?.open||paused!==null||held!==null||!charge(game,performance.now()))return false;held=id;shot.dataset.pressed='true';enableAudio();
+function press(id){if(court.hidden||document.hidden||exit.open||choice?.open||paused!==null||held!==null||!charge(game,performance.now()))return false;held=id;shot.dataset.pressed='true';enableAudio();if(ballControl){startShotCharge();syncShotControl()}
   status.textContent='공이 올라오는 박자에 놓으세요 · 빨강은 늦어요';return true}
-function lift(id){if(held!==id)return;held=null;delete shot.dataset.pressed;event(release(game,performance.now()))}
-for(const el of [canvas,shot]){
+function lift(id){if(held!==id)return;held=null;delete shot.dataset.pressed;if(ballControl)stopShotCharge();event(release(game,performance.now()));syncShotControl()}
+for(const el of ballControl?[shot]:[canvas,shot]){
   el.onpointerdown=e=>{if(e.button===0&&press(e.pointerId)){el.setPointerCapture(e.pointerId);e.preventDefault()}};
   el.onpointerup=e=>lift(e.pointerId);
   el.onpointercancel=el.onlostpointercapture=e=>{if(held===e.pointerId)cancel()};
