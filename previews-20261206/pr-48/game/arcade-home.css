@@ -14,7 +14,7 @@ body[data-simple-start] #lobby {padding:0}
 .arcade-art {position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:50% 37%;image-rendering:pixelated;z-index:-2}
 #simpleHome::after {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(transparent 54%,#24141f24 78%,#24141f8c)}
 .arcade-title {justify-self:center;width:min(100%,500px);text-align:center;display:grid;gap:3px;text-shadow:2px 3px #1d1c34,-1px -1px #1d1c34}
-.arcade-title h1 {font-size:clamp(28px,min(10vw,7dvh),72px);letter-spacing:-.07em;font-weight:1000;font-style:oblique 12deg;line-height:1.03}
+.arcade-title h1 {margin:0;font-size:clamp(28px,min(10vw,7dvh),72px);letter-spacing:-.07em;font-weight:1000;font-style:oblique 12deg;line-height:1.03}
 .arcade-title small {font:900 clamp(10px,2.8vw,18px)/1.25 ui-monospace,monospace;letter-spacing:.16em}
 .arcade-account {justify-self:end;padding:3px 8px;background:#14294de6;box-shadow:0 0 0 1px #ffe4ae;font-size:12px;border-radius:3px}
 .arcade-score,.arcade-actions {width:min(100%,460px);justify-self:center}
@@ -41,7 +41,7 @@ body[data-simple-start] #lobby {padding:0}
 @media (orientation:landscape), (min-aspect-ratio: 3/4) {
   #simpleHome {grid-template-columns:minmax(0,1fr) minmax(165px, min(35vw,430px));grid-template-rows:minmax(0,1fr) auto auto}
   .arcade-art {width:70%;object-position:50% 36%}
-  #simpleHome::after {background:linear-gradient(90deg,transparent 50%,#302334 73%)}
+  #simpleHome::after {background:linear-gradient(90deg,transparent 50%,#302334 70%)}
   .arcade-title {align-self:start;grid-column:1;grid-row:1}
   .arcade-score {grid-column:2;grid-row:2}
   .arcade-actions {grid-column:2;grid-row:3}
