@@ -5,6 +5,15 @@ export function mountShotControl(button) {
   button.setAttribute('aria-label', '슛 · 공을 눌렀다 놓기');
   button.setAttribute('aria-describedby', 'status');
   button.innerHTML = `<svg class="arcade-shot-art" viewBox="0 0 80 80" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="arcade-shot-orange" cx="31%" cy="24%" r="78%">
+        <stop offset="0%" stop-color="#ffbe63"/>
+        <stop offset="52%" stop-color="#ef842e"/>
+        <stop offset="100%" stop-color="#bd4e22"/>
+      </radialGradient>
+      <clipPath id="arcade-shot-surface"><circle cx="40" cy="40" r="27.4"/></clipPath>
+    </defs>
+    <ellipse class="arcade-shot-locked" cx="40" cy="73" rx="14" ry="2.8" fill="#422238"/>
     <g class="arcade-shot-artwork">
       <g class="arcade-shot-ready" fill="none" stroke="#95ffce" stroke-width="2">
         <path d="M28 8H52L64 15 72 27V53L64 65 52 72H28L16 65 8 53V27L16 15Z"/>
@@ -12,11 +21,9 @@ export function mountShotControl(button) {
       </g>
       <g class="arcade-shot-ball">
         <circle class="arcade-shot-orb" cx="40" cy="40" r="30" fill="#2d1b2d"/>
-        <circle cx="40" cy="40" r="27.4" fill="#ed791f"/>
-        <path d="M14 32a27.4 27.4 0 0 1 42-14c-17-4-33 4-42 14Z" fill="#ffb844"/>
-        <path d="M65 29a27.4 27.4 0 0 1-45 29c20 6 40-10 45-29Z" fill="#be481e"/>
-        <path d="M40 13v54M13 40h54M22 21c7 6 11 12 11 19s-4 13-11 19m36-38c-7 6-11 12-11 19s4 13 11 19" fill="none" stroke="#442130" stroke-width="2.5" stroke-linecap="round"/>
-        <path d="M27 24h6v3h-6z" fill="#ffe099"/>
+        <circle cx="40" cy="40" r="27.4" fill="url(#arcade-shot-orange)"/>
+        <path d="M40 11v58M11 40h58M20 20c8 6 13 13 13 20s-5 14-13 20m40-40c-8 6-13 13-13 20s5 14 13 20"
+          clip-path="url(#arcade-shot-surface)" fill="none" stroke="#442130" stroke-width="2.5"/>
       </g>
       <g class="arcade-shot-wind" fill="none" stroke-width="3">
         <path d="M8 28l4-8 10-8 13-5h14l8 3M72 52l-4 8-10 8-13 5H31l-8-3" stroke="#94ffe7"/>
@@ -25,9 +32,6 @@ export function mountShotControl(button) {
       <g class="arcade-shot-release" stroke="#ffdf75" stroke-width="3">
         <path d="M59 15l6-9m0 14 10-5m-12 12 12 1"/>
       </g>
-    </g>
-    <g class="arcade-shot-locked" stroke="#ffc28e" stroke-width="2" fill="none">
-      <path d="M8 32l-4 8 4 8m64-16 4 8-4 8"/>
     </g>
   </svg>`;
 }
