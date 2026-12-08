@@ -1,0 +1,95 @@
+#arcadeRosterPanel {grid-column:1/-1}
+#arcadeRosterPanel h2 {margin:0 0 8px}
+#arcadeRosterGrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+#arcadeRosterGrid button {display:grid;justify-items:center;gap:4px;padding:5px;color:#fff4d3;background:#20395a;border:1px solid #7c9fa1}
+#arcadeRosterGrid button[aria-pressed="true"] {border-color:#ffdc85}
+#arcadeRosterGrid button:disabled {opacity:1;color:#d0ddd8;background:#182b43}
+#arcadeRosterGrid img {height:clamp(44px,13dvh,96px);max-width:100%;object-fit:contain;image-rendering:pixelated}
+#arcadeRosterGrid button:disabled img {filter:brightness(0) drop-shadow(0 0 1px #8399ac)}
+#arcadeRosterGrid small {font-size:11px}
+#arcadeRosterNote {margin:7px 0;font-size:12px}
+.arcade-balance {display:inline-block;color:#fff0bb;background:#291e18;border:1px solid #ffc873;border-radius:22px;padding:4px 8px;font-weight:750;font-variant-numeric:tabular-nums;text-shadow:none}
+#arcadeCoinLine {width:100%;text-align:right}
+#arcadeCoinCue {color:#ffe08a;font-weight:900;margin-left:6px}
+#runItemCards button[data-recruit] {background:#293d58;color:#fff4d3;border:1px solid #ffdc85}
+#runItemCards button[data-recruit]:disabled {opacity:.68}
+#simpleSettings .arcade-settings-panel {max-height:calc(100dvh - var(--arc-top) - var(--arc-bottom) - 10px);overflow-y:auto}
+#runItemCards button[data-recruit] {grid-template-columns:44px minmax(0,1fr);align-items:center;gap:8px}
+#runItemCards button[data-recruit] img {width:44px;height:44px;image-rendering:pixelated}
+#runItemCards .arcade-recruit-copy {display:grid;gap:3px}
+
+#runItemCards button[data-perk="coin-ball"] {background:#164751;color:#e1fcff;border:1px solid #67dbe3}
+#shoot[data-coin-ball] .arcade-shot-ball {filter:hue-rotate(152deg) saturate(.76)}
+
+#arcadeLives {display:inline-flex;gap:4px;vertical-align:middle;align-items:center;min-height:15px}
+.arcade-life-ball {display:block;width:15px;height:15px;border:1px solid #ffcf8c;border-radius:50%;box-shadow:0 1px 0 #291820;background:
+  linear-gradient(90deg,transparent 45%,#4e2d29 45% 55%,transparent 55%),
+  linear-gradient(transparent 45%,#4e2d29 45% 55%,transparent 55%),
+  radial-gradient(ellipse at 32% 25%,#ffbd69,#e76831 75%);}
+#runItemCards button[data-perk="life-ball"]{background:#713d32;color:#fff4dd;border:1px solid #ffb86b}
+
+#arcadePieceStatus,#arcadePieceResult {color:#ffe1a1;font-weight:800}
+
+#runItemDialog:has(#runItemCards[data-deal-phase]) {width:min(430px,calc(100% - 22px));overflow-x:hidden}
+#runItemHelp {font-size:13px;color:#e9fde8;margin:2px 0 9px}
+#runItemCards:is([data-deal-phase="preview"],[data-deal-phase="flip"],[data-deal-phase="direct"],[data-deal-phase="shuffle"],[data-deal-phase="choose"]) {grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#runItemCards:is([data-deal-phase="preview"],[data-deal-phase="flip"],[data-deal-phase="direct"],[data-deal-phase="shuffle"],[data-deal-phase="choose"]) button {min-width:0;min-height:112px;border-radius:8px}
+#runItemCards:is([data-deal-phase="preview"],[data-deal-phase="flip"],[data-deal-phase="direct"]) button {grid-template-columns:1fr;padding:6px 4px;gap:4px;opacity:1}
+#runItemCards:is([data-deal-phase="preview"],[data-deal-phase="flip"],[data-deal-phase="direct"]) button span {font-size:12px;line-height:1.35;overflow-wrap:anywhere;word-break:keep-all}
+#runItemCards[data-deal-phase="preview"] button[data-recruit] {padding:4px;animation:arcade-recruit-flash .65s ease-out 1}
+#runItemCards:is([data-deal-phase="preview"],[data-deal-phase="flip"]) button[data-recruit] img {width:33px;height:33px}
+#runItemCards button.arcade-card-shuffle-trigger {
+  grid-column:1/-1;min-height:44px;place-content:center;text-align:center;
+  background:#ffe083;color:#291e32;border:1px solid #fff3b8;font-weight:800;
+}
+#runItemCards[data-deal-phase="flip"] button:not(.arcade-card-shuffle-trigger) {animation:arcade-card-flip .18s ease-in both}
+@keyframes arcade-card-flip {to{transform:perspective(400px) rotateY(90deg)}}
+#runItemCards .arcade-card-back {place-content:center;text-align:center;font-size:33px;font-weight:900;color:#ffe383;
+  border:2px solid #b79251;background:repeating-linear-gradient(45deg,#263b68 0 6px,#203357 6px 12px);box-shadow:inset 0 0 0 3px #273149}
+#runItemCards[data-deal-phase="shuffle"] .arcade-card-back {animation:arcade-card-shuffle .42s ease-in-out both}
+#runItemCards[data-deal-phase="reveal"] button {animation:arcade-card-reveal .33s ease-out both}
+@keyframes arcade-recruit-flash {0%{box-shadow:inset 0 0 0 2px #fff4b0}35%{box-shadow:inset 0 0 0 4px #ffe497,0 0 14px #fbc75a}100%{box-shadow:none}}
+@keyframes arcade-card-shuffle {from{transform:translateX(calc(var(--deal-swap) * 105%)) scale(.91)}55%{transform:translateY(-8px) rotate(6deg) scale(.95)}to{transform:none}}
+@keyframes arcade-card-reveal {from{opacity:.65;transform:scale(.94)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){
+  #runItemCards[data-deal-phase] button {animation:none!important}
+}
+
+#runItemCards[data-deal-phase="decision"] button {min-height:48px;animation:none}
+
+#runItemCards .arcade-recruit-showcase {position:relative;isolation:isolate;overflow:hidden;display:grid;justify-items:center;gap:4px;text-align:center;min-height:146px;padding:10px;color:#fff0ac;background:#201938;border:2px solid #d9ae60}
+#runItemCards .arcade-recruit-showcase:disabled {opacity:1;cursor:default}
+.arcade-recruit-showcase::before {content:"";position:absolute;inset:-65%;z-index:-1;background:
+ radial-gradient(circle closest-side,#ffeaac75,transparent 83%),
+ repeating-conic-gradient(from 10deg,#f5b84d40 0 12deg,transparent 13deg 35deg);
+ animation:arcade-recruit-rays .75s ease-out both;pointer-events:none}
+.arcade-recruit-showcase img {display:block;height:clamp(70px,18dvh,132px);max-width:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 2px 0 #240f2d)}
+.arcade-recruit-showcase strong {color:#fff0ad;letter-spacing:.05em;font-size:clamp(17px,5vw,24px);text-shadow:0 2px #6b3127}
+.arcade-recruit-showcase span {color:#ffdf95}
+@keyframes arcade-recruit-rays {from{opacity:.2;transform:rotate(-22deg) scale(.74)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.arcade-recruit-showcase::before {animation:none}}
+
+#runItemDialog:has(#runItemCards:is([data-deal-phase="reward"],[data-deal-phase="closing"])) {
+  background:transparent;border:0;padding:0;box-shadow:none;overflow:visible;
+}
+#runItemDialog:has(#runItemCards:is([data-deal-phase="reward"],[data-deal-phase="closing"]))::backdrop {
+  background:rgba(0,0,0,.86);
+}
+#runItemDialog:has(#runItemCards:is([data-deal-phase="reward"],[data-deal-phase="closing"])) :is(#runItemHeading,#runItemHelp,#runItemBack) {
+  display:none;
+}
+#runItemCards:is([data-deal-phase="reward"],[data-deal-phase="closing"]) .arcade-recruit-showcase {
+  border:0;background:transparent;box-shadow:none;overflow:visible;gap:10px;
+}
+#runItemCards:is([data-deal-phase="reward"],[data-deal-phase="closing"]) .arcade-recruit-showcase::before {inset:-38% -24%}
+#runItemCards:is([data-deal-phase="reward"],[data-deal-phase="closing"]) .arcade-recruit-showcase img {
+  height:clamp(116px,30dvh,250px);filter:drop-shadow(0 0 12px #ffdf8663) drop-shadow(0 4px 0 #120e16);
+}
+#runItemDialog:has(#runItemCards[data-deal-phase="closing"])::backdrop {animation:arcade-overlay-fade .18s ease-out both}
+#runItemCards[data-deal-phase="closing"] .arcade-recruit-showcase {animation:arcade-recruit-dismiss .18s ease-out both;pointer-events:none}
+@keyframes arcade-overlay-fade {from{opacity:1}to{opacity:0}}
+@keyframes arcade-recruit-dismiss {from{opacity:1;transform:none}to{opacity:0;transform:translateY(-4px) scale(1.025)}}
+@media(prefers-reduced-motion:reduce){
+  #runItemDialog:has(#runItemCards[data-deal-phase="closing"])::backdrop,
+  #runItemCards[data-deal-phase="closing"] .arcade-recruit-showcase {animation:none}
+}
