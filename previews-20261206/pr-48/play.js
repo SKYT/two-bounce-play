@@ -34,7 +34,7 @@ function event(e){
   if(!e)return;
   if(e==='firstBounce'){tone(155,.13);vibrate(10);return}
   if(e==='over'){if(!testAt) stored.recordRun(matchBest);held=null;shot.hidden=true;result.hidden=false;$('result').textContent=game.attempts+'번 슛 · '+game.goals+'골'+(game.runItems?' · '+game.runItems.points+'점':'');$('retry').focus()}
-  if(e==='fumble'){held=null;tone(180,.1)}
+  if(e==='fumble'){held=null;delete shot.dataset.pressed;tone(180,.1)}
   if(e==='release')tone(400,.07);
   if(e==='miss')tone(310,.13);
   if(e==='secondBounce'||e==='freeThrow'){tone(125,.12);vibrate(10)}

@@ -68,3 +68,10 @@ body[data-simple-start] #court #gameOver button {min-height:44px}
   body[data-simple-start] #court #shoot {transition:none}
   body[data-simple-start] #court #shoot[data-pressed],body[data-simple-start] #court #shoot:active {transform:none}
 }
+body[data-simple-start] :is(#exitDialog,#runItemDialog) {
+  color:#fff3ce;background:#251c33;border:2px solid #e7c586;border-radius:8px;
+  box-shadow:0 4px #150e22;
+}
+body[data-simple-start] :is(#exitDialog,#runItemDialog)::backdrop {background:#201229a8}
+body[data-simple-start] #exitContinue {background:#ffb330;color:#2f1c30;font-weight:900}
+body[data-simple-start] :is(#exitConfirm,#runItemBack) {background:#263e70;color:#fff4cd;min-height:44px}
