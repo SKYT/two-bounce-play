@@ -1,0 +1,20 @@
+#roster-test {color:#ffe795;font-size:11px;letter-spacing:.07em}
+#roster-active {color:#b6ffdc;font-size:13px}
+#rosterPanel {display:grid;gap:8px;text-align:left}
+#rosterPanel h2,#rosterPanel p {margin:0}
+#rosterGrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.arcade-settings-panel h2 {margin-bottom:2px}
+#simpleSettings .arcade-settings-panel {max-height:calc(100dvh - var(--arc-top) - var(--arc-bottom) - 10px);overflow-y:auto}
+#rosterGrid button {display:grid;grid-template-rows:auto auto auto;justify-items:center;gap:2px;text-align:center;padding:5px 3px;color:#fff4d3;background:#20395a;border:1px solid #7c9fa1}
+#rosterGrid button[aria-pressed="true"] {border-color:#ffd77d;background:#33516b}
+#rosterGrid button:disabled {opacity:1;color:#d3ddd8;border-color:#556677;background:#182b43;cursor:default}
+#rosterGrid img {height:clamp(44px,13dvh,96px);max-width:100%;object-fit:contain;image-rendering:pixelated}
+#rosterGrid button:disabled img {filter:brightness(.24) saturate(0) drop-shadow(0 0 1px #95a7a9)}
+#rosterGrid small {font-size:11px}
+#runItemCards button.recruit-card {background:#263a55;color:#fff4d3;border:1px solid #ffdb88}
+#runItemCards button.recruit-card:disabled {background:#283244;color:#c9d3e0;border-color:#8195ab}
+#rosterResult {color:#ffdb88;font-size:13px}
+#roster-test,#roster-active {grid-column:1/-1;text-align:center}
+#rosterControls,#rosterPanel {grid-column:1/-1}
+#rosterControls {display:grid;gap:8px}
+#rosterControls p {margin:0}

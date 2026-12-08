@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="two-bounce-revision" content="4de856167c4d265b615ce66bf007f7b3b2df4e0b"><title>투바운드 · 선수 도감 테스트</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#10292a;color:#fff8de;font:16px system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}main{margin:auto}header h1{margin:6px 0;font-size:32px}button{font:inherit;border:0;border-radius:10px;padding:10px;color:#142d2e;background:#fff4d3;cursor:pointer}.primary,.launch{background:#ffc158;font-weight:700}canvas{image-rendering:pixelated;aspect-ratio:4/5;display:block;margin:0 auto;border-radius:10px;touch-action:none}#shoot{width:100%;touch-action:none;user-select:none;font-size:20px}.scorebar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;font-size:14px}#gameOver h2,#gameOver p{margin:5px 0}#retry{min-height:44px}dialog{max-height:90dvh;overflow:auto}
+    html:has(body[data-simple-start]),body[data-simple-start] {height:100%;overflow:hidden;overscroll-behavior:none}
+    body[data-simple-start] {height:100dvh}
+    body[data-simple-start] main {height:100%;max-width:720px;padding:8px 12px}
+    body[data-simple-start] main:has(#court:not([hidden])) > header {display:none}
+    body[data-simple-start] #court {padding:0;display:flex;flex-direction:column;align-items:stretch;height:100%;gap:4px}
+    body[data-simple-start] #leave {align-self:flex-start;padding:6px 12px;min-height:44px}
+    body[data-simple-start] #view {width:min(100%,max(72px,calc((100dvh - 205px - var(--safe-top,env(safe-area-inset-top,0px)) - var(--safe-bottom,env(safe-area-inset-bottom,0px))) * .8)));flex:none}
+    body[data-simple-start] #score {white-space:nowrap}
+    body[data-simple-start] #status {margin:3px 0;font-size:13px}
+    body[data-simple-start] #shoot {position:static;min-height:48px;padding:8px}
+    body[data-simple-start] #court:has(#gameOver:not([hidden])) #view {width:min(100%,max(64px,calc((100dvh - 250px - var(--safe-top,env(safe-area-inset-top,0px)) - var(--safe-bottom,env(safe-area-inset-bottom,0px))) * .8)))}
+    #exitDialog {width:min(330px,calc(100% - 32px));border:1px solid #719d8c;border-radius:14px;background:#17353a;color:#fff5df;padding:16px}
+    #exitDialog::backdrop {background:#06141caa}
+    #exitDialog h2 {margin:0;font-size:21px}
+    #exitDialog button {min-height:44px}
+    #exitDialogActions {display:flex;justify-content:flex-end;gap:8px}
+
+#fxReviewLink{display:block;color:#a9ffd2;text-align:center;padding:11px;font-weight:700}
+#runItemDialog{width:min(330px,calc(100% - 32px));max-height:calc(100% - 30px);border:1px solid #719d8c;border-radius:14px;background:#17353a;color:#fff5df;padding:12px}#runItemDialog::backdrop{background:#06141cbb}#runItemHeading{font-size:18px;margin:0 0 8px}#runItemCards{display:grid;gap:6px}#runItemCards button{text-align:left;display:grid;gap:3px;min-height:44px}#runItemCards span{font-size:13px}
+</style><link rel="stylesheet" href="./game/arcade-home.css?v=arcade2"><link rel="stylesheet" href="./game/arcade-play.css?v=ball3"><link rel="stylesheet" href="./roster-lab.css"></head><body data-simple-start="true"><main>
+<header><h1>투바운드</h1></header>
+<section id="lobby" aria-label="투바운드 시작 화면"><div id="simpleHome">
+        <img class="arcade-art" src="./arcade-court.webp?v=arcade2" alt="" fetchpriority="high" width="852" height="1846">
+        <div class="arcade-title" id="arcadeTitle">
+          <span class="arcade-account">게스트</span>
+          <h1>투바운드</h1><small>TWO BOUNCE</small>
+        </div>
+        <section class="arcade-score" id="arcadeScore" aria-labelledby="arcadeRecordsHeading">
+          <h2 id="arcadeRecordsHeading">내 최고점수 <output id="arcadeBest" aria-label="최고 연속 득점">0</output></h2>
+          <p id="arcadeHistoryTitle">내 기록 TOP 10 · 연속 득점</p>
+          <ol id="arcadeHistory" aria-labelledby="arcadeHistoryTitle"></ol>
+        </section>
+        <div class="arcade-actions" id="arcadeActions">
+          <span id="roster-test"></span><span id="roster-active"></span>
+          <button id="simpleStart" type="button" class="launch" disabled>플레이</button>
+          <button id="simpleSettingsButton" type="button">설정</button>
+        </div>
+        <div id="simpleSettings" hidden role="dialog" aria-modal="true" aria-labelledby="arcadeSettingsTitle">
+          <div class="arcade-settings-panel">
+            <h2 id="arcadeSettingsTitle">설정</h2>
+            <div id="rosterControls"><p>플레이어 · 게스트</p>
+            <button id="simpleSound" type="button" aria-pressed="true">소리 켜짐</button>
+            <button id="simpleVibration" type="button" aria-pressed="true">진동 켜짐</button>
+            <button id="rosterOpen" type="button">선수 도감</button>
+            <button id="simpleSettingsBack" type="button">← 뒤로</button></div>
+            <section id="rosterPanel" hidden>
+              <h2 id="rosterHeading">선수 도감</h2>
+              <p id="rosterBalance"></p><div id="rosterGrid"></div>
+              <p id="rosterNotice" aria-live="polite">선택한 선수는 다음 경기부터 적용돼요.</p>
+              <button id="rosterBack" type="button">← 설정</button>
+            </section>
+          </div>
+        </div>
+      </div>
+</section>
+<section id="court" hidden><img class="arcade-scenery" src="./game/arcade-play.webp?v=arcade-play1" alt="" decoding="async"><button id="leave">‹ 뒤로</button><div class="scorebar"><strong id="score"></strong><span id="missCount"></span><span id="records"></span></div>
+<canvas id="view" width="400" height="500" aria-label="농구 코트와 리듬 슛 게이지"></canvas><p id="status" aria-live="polite"></p><button id="shoot" class="primary" aria-label="점프 · 꾹 눌렀다 놓기">점프<small>꾹 눌렀다 놓기</small></button>
+<section id="gameOver" hidden><h2>게임 오버</h2><p id="result"></p><p id="rosterResult"></p><button id="retry" class="primary">다시 도전</button></section></section>
+<dialog id="exitDialog" aria-labelledby="exitDialogTitle" aria-describedby="exitDialogWarning"><h2 id="exitDialogTitle">경기를 나갈까요?</h2><p id="exitDialogWarning">지금 나가면 이번 판 코인과 TOP 10 순위는 반영되지 않아요. 이미 저장된 내 최고 기록은 유지돼요.</p><div id="exitDialogActions"><button id="exitContinue" class="primary" autofocus>계속하기</button><button id="exitConfirm">나가기</button></div></dialog>
+
+<dialog id="runItemDialog" aria-labelledby="runItemHeading"><h2 id="runItemHeading"></h2><div id="runItemCards"></div><button id="runItemBack" type="button">← 뒤로</button></dialog>
+</main><script type="module" src="./roster-play.js?v=1"></script></body></html>
