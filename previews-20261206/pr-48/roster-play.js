@@ -130,7 +130,7 @@ function renderRoster(){
     const b=document.createElement('button'),img=document.createElement('img'),name=document.createElement('strong'),note=document.createElement('small');
     b.type='button';b.dataset.player=p.id;
     b.disabled=!stored.owned(p.id);b.setAttribute('aria-pressed',String(stored.selected===p.id));
-    img.src='./'+p.id+'-card.png';img.alt='';name.textContent=p.name;
+    img.src=p.id==='lara'?'./lara-cheer-card.png':'./saemi-card.png';img.alt='';name.textContent=p.name;
     note.textContent=b.disabled?'미보유 · '+p.cost+'코인':stored.selected===p.id?'선택 중':'선택';
     b.append(img,name,note);row.append(b);
     b.onclick=()=>{
@@ -180,11 +180,12 @@ async function preparePlayer(){
   const lara=id==='lara';
   try{
     const [atlasImage,gripImage,spec]=await Promise.all([
-      image(lara?'./lara-atlas.webp':'../assets/saemi-atlas.webp'),
-      image(lara?'./lara-grip.webp':'../assets/saemi-grip.webp'),
-      lara?fetch('./lara-meta.json').then(r=>{if(!r.ok)throw Error('라라 정보 로드 실패');return r.json()}):player
+      image(lara?'./lara-cheer-atlas.webp':'../assets/saemi-atlas.webp'),
+      lara?null:image('../assets/saemi-grip.webp'),
+      lara?fetch('./lara-cheer-meta.json').then(r=>{if(!r.ok)throw Error('라라 정보 로드 실패');return r.json()}):player
     ]);
-    if(atlasImage.naturalWidth!==1024||atlasImage.naturalHeight!==1024||gripImage.naturalWidth!==1024||gripImage.naturalHeight!==1024||spec.id!==id)throw Error('선수 리소스 확인 실패');
+    const expected=spec.cellSize*4;
+    if(atlasImage.naturalWidth!==expected||atlasImage.naturalHeight!==expected||(!lara&&(gripImage?.naturalWidth!==1024||gripImage?.naturalHeight!==1024))||spec.id!==id)throw Error('선수 리소스 확인 실패');
     draw=await createRenderer(canvas,{...scene,player:{...spec,releaseMs:player.releaseMs,atlasImage,gripImage}},rules,true,originalSize?1:undefined);
     activeId=id;start.textContent='플레이';$('rosterNotice').textContent='선택한 선수는 다음 경기부터 적용돼요.';
     return true;
@@ -192,4 +193,3 @@ async function preparePlayer(){
   finally{loading=false;start.disabled=false;$('retry').disabled=false}
 }
 await preparePlayer();
-
