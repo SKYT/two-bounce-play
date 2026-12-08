@@ -52,7 +52,7 @@
 <section id="court" hidden><img class="arcade-scenery" src="./game/arcade-play.webp?v=arcade-play1" alt="" decoding="async"><button id="leave">‹ 뒤로</button><div class="scorebar"><strong id="score"></strong><span id="missCount"></span><span id="records"></span></div>
 <canvas id="view" width="400" height="500" aria-label="농구 코트와 리듬 슛 게이지"></canvas><p id="status" aria-live="polite"></p><button id="shoot" class="primary" aria-label="점프 · 꾹 눌렀다 놓기">점프<small>꾹 눌렀다 놓기</small></button>
 <section id="gameOver" hidden><h2>게임 오버</h2><p id="result"></p><button id="retry" class="primary">다시 도전</button></section></section>
-<dialog id="exitDialog" aria-labelledby="exitDialogTitle"><h2 id="exitDialogTitle">경기를 나갈까요?</h2><p>지금 나가면 이번 판 기록은 사라져요.</p><div id="exitDialogActions"><button id="exitContinue" class="primary" autofocus>계속하기</button><button id="exitConfirm">나가기</button></div></dialog>
+<dialog id="exitDialog" aria-labelledby="exitDialogTitle" aria-describedby="exitDialogWarning"><h2 id="exitDialogTitle">경기를 나갈까요?</h2><p id="exitDialogWarning">지금 나가면 이번 판 코인과 TOP 10 순위는 반영되지 않아요. 이미 저장된 내 최고 기록은 유지돼요.</p><div id="exitDialogActions"><button id="exitContinue" class="primary" autofocus>계속하기</button><button id="exitConfirm">나가기</button></div></dialog>
 
 <dialog id="runItemDialog" aria-labelledby="runItemHeading"><h2 id="runItemHeading"></h2><div id="runItemCards"></div><button id="runItemBack" type="button">← 뒤로</button></dialog>
 </main><script type="module" src="./play.js?v=actor15"></script></body></html>
