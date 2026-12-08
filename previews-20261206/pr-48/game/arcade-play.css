@@ -77,9 +77,14 @@ body[data-simple-start] #exitContinue {background:#ffb330;color:#2f1c30;font-wei
 body[data-simple-start] :is(#exitConfirm,#runItemBack) {background:#263e70;color:#fff4cd;min-height:44px}
 
 /* Ball-only arcade input. Only its illustration moves; its hit area stays put. */
+body[data-simple-start] #court:has(#shoot.arcade-shot) {
+  /* Scale with the shorter phone axis as needed. The visible orb is 60/80 of the
+     button and starts 10/80 above its lower edge, leaving one orb below it. */
+  --shot-size:clamp(56px,min(31vw,16.5dvh),120px);
+  --shot-lift:calc(var(--shot-size) * .625);
+}
 body[data-simple-start] #court #shoot.arcade-shot {
-  --shot-size:clamp(62px,11dvh,80px);
-  bottom:var(--play-bottom);left:50%;right:auto;
+  bottom:calc(var(--play-bottom) + var(--shot-lift));left:50%;right:auto;
   width:var(--shot-size);height:var(--shot-size);min-height:0;
   transform:translateX(-50%);padding:0;border:0;border-radius:50%;
   background:none;box-shadow:none;transition:none;touch-action:none;
@@ -96,7 +101,7 @@ body[data-simple-start] #court #shoot.arcade-shot {
 .arcade-shot[data-shot-state="locked"] .arcade-shot-artwork {opacity:.62;animation:arcade-ball-wait 740ms steps(6,end) infinite}
 .arcade-shot[data-shot-state="locked"] .arcade-shot-locked {opacity:.62}
 #court:has(#shoot.arcade-shot) #status {
-  bottom:calc(var(--play-bottom) + clamp(62px,11dvh,80px) + 3px);
+  bottom:calc(var(--play-bottom) + var(--shot-lift) + var(--shot-size) + 5px);
   left:50%;transform:translateX(-50%);width:max-content;
   max-width:calc(100% - var(--play-left) - var(--play-right));text-align:center;
 }

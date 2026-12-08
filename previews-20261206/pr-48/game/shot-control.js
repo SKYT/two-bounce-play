@@ -11,11 +11,11 @@ export function mountShotControl(button) {
         <path d="M12 11v10m-5-5h10m51 44v10m-5-5h10" stroke="#e4ffaf"/>
       </g>
       <g class="arcade-shot-ball">
-        <path d="M30 13h20v3h9v5h6v8h4v22h-4v8h-6v5h-9v3H30v-3h-9v-5h-6v-8h-4V29h4v-8h6v-5h9Z" fill="#2d1b2d"/>
-        <path d="M31 17h18v3h9v5h5v6h3v18h-3v8h-6v4h-8v3H31v-3h-8v-4h-6v-8h-3V31h3v-6h5v-5h9Z" fill="#ed791f"/>
-        <path d="M31 17h18v3h-9v3H28v4h-7v7h-7v-3h3v-6h5v-5h9Z" fill="#ffb844"/>
-        <path d="M61 33h5v16h-3v8h-6v4h-8v3H31v-3h-8v-4h15v-3h13v-4h7v-9h3Z" fill="#be481e"/>
-        <path d="M40 17v47M14 40h52M22 25l6 4 4 5 1 6-1 6-4 5-5 5m35-31-6 4-4 5-1 6 1 6 4 5 5 5" fill="none" stroke="#442130" stroke-width="2.5"/>
+        <circle class="arcade-shot-orb" cx="40" cy="40" r="30" fill="#2d1b2d"/>
+        <circle cx="40" cy="40" r="27.4" fill="#ed791f"/>
+        <path d="M14 32a27.4 27.4 0 0 1 42-14c-17-4-33 4-42 14Z" fill="#ffb844"/>
+        <path d="M65 29a27.4 27.4 0 0 1-45 29c20 6 40-10 45-29Z" fill="#be481e"/>
+        <path d="M40 13v54M13 40h54M22 21c7 6 11 12 11 19s-4 13-11 19m36-38c-7 6-11 12-11 19s4 13 11 19" fill="none" stroke="#442130" stroke-width="2.5" stroke-linecap="round"/>
         <path d="M27 24h6v3h-6z" fill="#ffe099"/>
       </g>
       <g class="arcade-shot-wind" fill="none" stroke-width="3">

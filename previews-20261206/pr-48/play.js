@@ -3,8 +3,8 @@ import {goalEffect,goalMilestone} from './game/goal-effects.js?v=4de8561';
 import {scene, rules} from './game/defaults.js';
 import {createRenderer} from './game/render.js?v=actor15';
 import {newMatch,charge,cancelCharge,release,advance} from './game/match.js?v=home-items2';
-import {enableAudio,tone,swish,setMuted,isMuted,pauseAudio,resumeAudio,startShotCharge,stopShotCharge,shotLaunchSound} from './game/audio.js?v=ball1';
-import {mountShotControl,paintShotControl} from './game/shot-control.js?v=ball1';
+import {enableAudio,tone,swish,setMuted,isMuted,pauseAudio,resumeAudio,startShotCharge,stopShotCharge,shotLaunchSound} from './game/audio.js?v=ball2';
+import {mountShotControl,paintShotControl} from './game/shot-control.js?v=ball2';
 import {player,feature} from './variant.js?v=home-items2';
 const $=s=>document.getElementById(s), start=$('simpleStart'), lobby=$('lobby'), court=$('court'), shot=$('shoot'), canvas=$('view'), status=$('status'), exit=$('exitDialog'), choice=$('runItemDialog'), result=$('gameOver');
 let game,draw,frame=0,held=null,paused=null, matchBest=0;
@@ -117,7 +117,7 @@ function back(){if(!court.hidden){if(game.phase==='over')home();else if(!exit.op
 window.addEventListener('popstate',()=>{if(!court.hidden){arm();if(exit.open)resumeExit();else back()}else if(!settings.hidden){settingsOpen(false)}});
 $('leave').onclick=back;$('runItemBack').onclick=back;
 function resumeExit(){exit.close();resumeAfterExit();}
-function resumeAfterExit(){if(court.hidden||paused===null)return;state();if(choice?.open)$('runItemBack').focus();else shot.focus();}
+function resumeAfterExit(){if(court.hidden||paused===null)return;state();syncShotControl();if(choice?.open)$('runItemBack').focus();else shot.focus();}
 $('exitContinue').onclick=resumeExit;
 $('exitConfirm').onclick=()=>{exit.close();home();};
 exit.onclose=resumeAfterExit;
