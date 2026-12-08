@@ -6,6 +6,7 @@ export function pickRecruit(owned,hasOffered,roll,force=false){
   if(hasOffered||(!force&&!(roll<.30)))return null;
   return recruits.find(p=>p.cost>0&&!owned.includes(p.id))??null;
 }
+export const coinReward=goals=>Number.isSafeInteger(goals)&&goals>0?Math.min(10,goals):0;
 export function openRoster(storage, demo=false){
   const key='two-bounce-roster:v1:'+(demo?'guided':'normal');
   const baseline=()=>({owned:['saemi'],selected:'saemi',coins:demo?10:0,best:0,runs:[],sound:true,vibration:true});
@@ -42,7 +43,7 @@ export function openRoster(storage, demo=false){
     settle(goals,streak){
       if(settled||demo)return 0;
       settled=true;
-      const s=current(), gain=Number.isSafeInteger(goals)&&goals>0?Math.min(10,goals):0;
+      const s=current(), gain=coinReward(goals);
       return save({...s,coins:s.coins+gain,runs:streak>0?[...s.runs,streak].sort((a,b)=>b-a).slice(0,10):s.runs})?gain:0;
     },
     sound:()=>current().sound,

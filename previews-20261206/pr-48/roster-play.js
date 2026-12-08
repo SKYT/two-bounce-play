@@ -1,4 +1,4 @@
-import {openRoster,recruits} from './roster-lab.mjs';
+import {openRoster,recruits,coinReward} from './roster-lab.mjs?v=3';
 import {goalEffect,goalMilestone} from './game/goal-effects.js?v=4de8561';
 import {scene, rules} from './game/defaults.js';
 import {createRenderer} from './game/render.js?v=actor15';
@@ -8,6 +8,7 @@ import {mountShotControl,paintShotControl} from './game/shot-control.js?v=ball3'
 import {player,feature} from './variant.js?v=home-items2';
 const $=s=>document.getElementById(s), start=$('simpleStart'), lobby=$('lobby'), court=$('court'), shot=$('shoot'), canvas=$('view'), status=$('status'), exit=$('exitDialog'), choice=$('runItemDialog'), result=$('gameOver');
 let game,draw,frame=0,held=null,paused=null,matchBest=0,activeId=null,loading=false,recruitOffered=false,recruitOffer=null;
+let pendingCoins=0,coinTimer;
 const demo=new URLSearchParams(location.search).get('demo')==='1';
 let local=null;try{local=window.localStorage}catch{}
 const stored=openRoster(local,demo);
@@ -23,7 +24,18 @@ const originalSize=new URLSearchParams(location.search).get('actor')==='100';
 const testAt=demo;
 $('roster-test').textContent=demo?'체험용 · 시작 9골 / 체험 10코인':'선수 도감 테스트';
 const image=async path=>{const x=new Image();x.src=path;await x.decode();return x};
+const number=n=>n.toLocaleString('ko-KR');
+function syncCoins(){
+  for(const id of ['homeBank','rosterBank','playBank','choiceBank']) $(id).textContent=number(stored.coins);
+  $('playPending').textContent='+'+pendingCoins;
+}
+$('pendingLabel').textContent=demo?'이번 판 · 체험':'이번 판 · 종료 시 적립';
+function coinCue(message){
+  const pop=$('coinPop'); clearTimeout(coinTimer); pop.textContent='';
+  pop.textContent=message; coinTimer=setTimeout(()=>pop.textContent='',1300);
+}
 function score(){
+  syncCoins();
   $('score').textContent=game.goals+'골 / '+game.attempts+'슛';
   $('missCount').textContent='실패 '+game.misses+' / '+(feature.runMissLimit?.(rules.misses,game.runItems)??rules.misses);
   $('records').textContent=game.runItems.points+'점 · '+game.streak+'연속'+(game.goals<10?' · 선택까지 '+(10-game.goals)+'골':game.goals<30?' · 선택까지 '+(30-game.goals)+'골':'');
@@ -55,18 +67,20 @@ function offer(){
       status.textContent=offer.name+' 영입 완료 · 설정의 선수 도감에서 선택';score();shot.focus();
     };
   }
-  choice.showModal();
+  syncCoins();choice.showModal();
 }
 function event(e){
   if(!e)return;
   if(e==='firstBounce'){tone(155,.13);vibrate(10);return}
-  if(e==='over'){const gain=stored.settle(game.goals,matchBest);$('rosterResult').textContent=demo?'체험판 · 기록과 코인은 운영판에 반영되지 않아요':('이번 판 +'+gain+'코인 · 보유 '+stored.coins+'코인');held=null;shot.hidden=true;result.hidden=false;$('result').textContent=game.attempts+'번 슛 · '+game.goals+'골'+(game.runItems?' · '+game.runItems.points+'점':'');$('retry').focus()}
+  if(e==='over'){const gain=stored.settle(game.goals,matchBest);pendingCoins=0;clearTimeout(coinTimer);$('coinPop').textContent='';$('rosterResult').textContent=demo?'체험판 · 기록과 코인은 운영판에 반영되지 않아요':('이번 판 +'+gain+'코인 · 보유 '+stored.coins+'코인');held=null;shot.hidden=true;result.hidden=false;$('result').textContent=game.attempts+'번 슛 · '+game.goals+'골'+(game.runItems?' · '+game.runItems.points+'점':'');$('retry').focus()}
   if(e==='fumble'){held=null;delete shot.dataset.pressed;if(ballControl)stopShotCharge();tone(180,.1)}
   if(e==='release'){if(ballControl)shotLaunchSound();else tone(400,.07);}
   if(e==='miss')tone(310,.13);
   if(e==='secondBounce'||e==='freeThrow'){tone(125,.12);vibrate(10)}
   const basket=e==='perfect'||e==='goal', milestone=basket&&goalMilestone(game.goals);
   if(basket){
+    const next=coinReward(game.goals-(demo?9:0));
+    if(next>pendingCoins){pendingCoins=next;coinCue('+1 코인'+(demo?' 체험':''));}
     matchBest=Math.max(matchBest,game.streak);
     if(!testAt && matchBest>stored.best()) stored.setBest(matchBest);
     if(e==='perfect')swish();else tone(740,.13);
@@ -93,6 +107,7 @@ async function begin(){
   if(document.hidden)return;
   arm();cancelAnimationFrame(frame);paused=null;held=null;matchBest=0;recruitOffered=false;recruitOffer=null;stored.begin();game=newMatch(undefined,'rhythm');
   game.runItems=feature.newRunItems();
+  pendingCoins=0;clearTimeout(coinTimer);$('coinPop').textContent='';
   if(testAt){game.goals=9;game.attempts=9;}
   lobby.hidden=true;court.hidden=false;shot.hidden=false;result.hidden=true;
   status.textContent=ballControl?'공 버튼 누르기 · 초록에서 놓기':'초록일 때 놓기 · 밝은 초록은 PERFECT';
@@ -124,13 +139,13 @@ function showRoster(on,focus=true){
   if(focus)(on?$('rosterBack'):$('rosterOpen')).focus();
 }
 function renderRoster(){
-  $('rosterBalance').textContent='보유 '+stored.coins+'코인';
+  syncCoins();
   const row=$('rosterGrid');row.replaceChildren();
   for(const p of recruits){
     const b=document.createElement('button'),img=document.createElement('img'),name=document.createElement('strong'),note=document.createElement('small');
     b.type='button';b.dataset.player=p.id;
     b.disabled=!stored.owned(p.id);b.setAttribute('aria-pressed',String(stored.selected===p.id));
-    img.src=p.id==='lara'?'./lara-cheer-card.png':'./saemi-card.png';img.alt='';name.textContent=p.name;
+    img.src=p.id==='lara'?'./lara-cheer-card-v2.png':'./saemi-card.png';img.alt='';name.textContent=p.name;
     note.textContent=b.disabled?'미보유 · '+p.cost+'코인':stored.selected===p.id?'선택 중':'선택';
     b.append(img,name,note);row.append(b);
     b.onclick=()=>{
@@ -150,6 +165,7 @@ sound.onclick=()=>{setMuted(!isMuted());stored.setSound(!isMuted());soundText()}
 function vibrationText(){const on=stored.vibration();vibration.textContent=on?'진동 켜짐':'진동 꺼짐';vibration.setAttribute('aria-pressed',String(on));}
 vibration.onclick=()=>{stored.setVibration(!stored.vibration());vibrationText();};
 function showRecords(){
+  syncCoins();
   const history=stored.runs();
   $('arcadeBest').textContent=String(stored.best());
   $('arcadeHistory').replaceChildren(...Array.from({length:10},(_,i)=>{
@@ -180,12 +196,12 @@ async function preparePlayer(){
   const lara=id==='lara';
   try{
     const [atlasImage,gripImage,spec]=await Promise.all([
-      image(lara?'./lara-cheer-atlas.webp':'../assets/saemi-atlas.webp'),
-      lara?null:image('../assets/saemi-grip.webp'),
-      lara?fetch('./lara-cheer-meta.json').then(r=>{if(!r.ok)throw Error('라라 정보 로드 실패');return r.json()}):player
+      image(lara?'./lara-cheer-v2.webp':'../assets/saemi-atlas.webp'),
+      lara?image('./lara-cheer-grip-v2.webp'):image('../assets/saemi-grip.webp'),
+      lara?fetch('./lara-cheer-meta-v2.json').then(r=>{if(!r.ok)throw Error('라라 정보 로드 실패');return r.json()}):player
     ]);
     const expected=spec.cellSize*4;
-    if(atlasImage.naturalWidth!==expected||atlasImage.naturalHeight!==expected||(!lara&&(gripImage?.naturalWidth!==1024||gripImage?.naturalHeight!==1024))||spec.id!==id)throw Error('선수 리소스 확인 실패');
+    if(atlasImage.naturalWidth!==expected||atlasImage.naturalHeight!==expected||(gripImage?.naturalWidth!==expected||gripImage?.naturalHeight!==expected)||spec.id!==id)throw Error('선수 리소스 확인 실패');
     draw=await createRenderer(canvas,{...scene,player:{...spec,releaseMs:player.releaseMs,atlasImage,gripImage}},rules,true,originalSize?1:undefined);
     activeId=id;start.textContent='플레이';$('rosterNotice').textContent='선택한 선수는 다음 경기부터 적용돼요.';
     return true;
@@ -193,3 +209,4 @@ async function preparePlayer(){
   finally{loading=false;start.disabled=false;$('retry').disabled=false}
 }
 await preparePlayer();
+
