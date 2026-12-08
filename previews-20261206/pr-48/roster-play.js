@@ -145,7 +145,7 @@ function renderRoster(){
     const b=document.createElement('button'),img=document.createElement('img'),name=document.createElement('strong'),note=document.createElement('small');
     b.type='button';b.dataset.player=p.id;
     b.disabled=!stored.owned(p.id);b.setAttribute('aria-pressed',String(stored.selected===p.id));
-    img.src=p.id==='lara'?'./lara-cheer-card-v2.png':'./saemi-card.png';img.alt='';name.textContent=p.name;
+    img.src=p.id==='lara'?'./lara-cheer-card-v3.png':'./saemi-card.png';img.alt='';name.textContent=p.name;
     note.textContent=b.disabled?'미보유 · '+p.cost+'코인':stored.selected===p.id?'선택 중':'선택';
     b.append(img,name,note);row.append(b);
     b.onclick=()=>{
@@ -196,12 +196,12 @@ async function preparePlayer(){
   const lara=id==='lara';
   try{
     const [atlasImage,gripImage,spec]=await Promise.all([
-      image(lara?'./lara-cheer-v2.webp':'../assets/saemi-atlas.webp'),
-      lara?image('./lara-cheer-grip-v2.webp'):image('../assets/saemi-grip.webp'),
-      lara?fetch('./lara-cheer-meta-v2.json').then(r=>{if(!r.ok)throw Error('라라 정보 로드 실패');return r.json()}):player
+      image(lara?'./lara-cheer-head-v3.webp':'../assets/saemi-atlas.webp'),
+      lara?null:image('../assets/saemi-grip.webp'),
+      lara?fetch('./lara-cheer-meta.json').then(r=>{if(!r.ok)throw Error('라라 정보 로드 실패');return r.json()}):player
     ]);
     const expected=spec.cellSize*4;
-    if(atlasImage.naturalWidth!==expected||atlasImage.naturalHeight!==expected||(gripImage?.naturalWidth!==expected||gripImage?.naturalHeight!==expected)||spec.id!==id)throw Error('선수 리소스 확인 실패');
+    if(atlasImage.naturalWidth!==expected||atlasImage.naturalHeight!==expected||(!lara&&(gripImage?.naturalWidth!==expected||gripImage?.naturalHeight!==expected))||spec.id!==id)throw Error('선수 리소스 확인 실패');
     draw=await createRenderer(canvas,{...scene,player:{...spec,releaseMs:player.releaseMs,atlasImage,gripImage}},rules,true,originalSize?1:undefined);
     activeId=id;start.textContent='플레이';$('rosterNotice').textContent='선택한 선수는 다음 경기부터 적용돼요.';
     return true;
