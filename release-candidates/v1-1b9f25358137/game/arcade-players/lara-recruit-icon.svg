@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" shape-rendering="crispEdges">
+<title>라라 전신 SD 픽셀 이모티콘</title>
+<desc>큰 머리와 짧은 팔다리, 포니테일과 흰 헤어밴드, 붉은 치어복과 흰 농구화</desc>
+<path fill="#ffd378" d="M3 1h34v2h2v34h-2v2H3v-2H1V3h2z"/>
+<path fill="#352448" d="M4 4h32v2h1v28h-1v2H4v-2H3V6h1z"/>
+<path fill="#56324e" d="M7 33h26v1h-2v1H9v-1H7z"/>
+<!-- shoes and legs -->
+<path fill="#35202f" d="M13 27h15v2h-1v3h3v4h-8v-1h-3v1h-8v-4h2z"/>
+<path fill="#e5a07c" d="M14 28h5v4h-1v1h-4zm8 0h5v4h-1v1h-4z"/>
+<path fill="#fff0dc" d="M13 32h4v1h2v2h-7v-2h1zm9 0h4v1h3v2h-7z"/>
+<path fill="#ba8d8a" d="M12 34h6v1h-6zm10 0h6v1h-6z"/>
+<!-- cheer outfit and hands -->
+<path fill="#3a202c" d="M15 18h12v2h3v-1h2v-2h3v5h-2v2h-5v2h2v3h-2v1H13v-1h-2v-3h2v-2H9v-2H8v-3h3v2h3z"/>
+<path fill="#ffc198" d="M10 20h2v2h3v2h-4v-1h-1zm18 1h3v-2h2v-1h1v3h-2v2h-4z"/>
+<path fill="#a92745" d="M16 19h10v2h1v4h1v2h1v2H12v-2h2v-2h2z"/>
+<path fill="#ed495b" d="M17 20h8v4h-8zm-2 5h12v2h-1v2H14v-2h1z"/>
+<path fill="#ffebd8" d="M17 20h2v1h4v-1h2v2h-2v1h-4v-1h-2zm-4 8h15v1H13z"/>
+<path fill="#98243e" d="M16 26h1v2h-1zm5-1h1v3h-1zm4 1h1v2h-1z"/>
+<!-- ponytail and oversized head -->
+<path fill="#3a202c" d="M13 6h4V4h10v2h3v3h2v6h-2v3h-3v2H16v-2h-4v2H7v-2H5v-4h1v-3h2V8h5z"/>
+<path fill="#743d39" d="M9 9h5v2h-2v7H8v-1H7v-3h1v-3h1zm8-4h10v2h2v2h-1v3H14V8h2V6h1z"/>
+<path fill="#a85f46" d="M11 10h2v2h-2v2h-1v3H8v-3h1v-2h2zm7-4h8v1h-8z"/>
+<path fill="#fff4df" d="M18 7h8v1h2v2h-2V9h-8v1h-2v1h-1V9h1V8h2z"/>
+<path fill="#d88969" d="M17 10h11v2h2v4h-2v2h-3v1h-8v-1h-3v-2h-1v-3h4z"/>
+<path fill="#ffc295" d="M19 11h8v2h2v2h-1v2h-3v1h-8v-1h-2v-3h2v-2h2z"/>
+<path fill="#573032" d="M17 10h10v1h-3v1h-3v-1h-2v1h-2v2h-2v-2h1z"/>
+<path fill="#eb8f87" d="M16 15h3v1h-3zm10 0h2v1h-2z"/>
+<path fill="#38252e" d="M19 13h2v2h-2zm6 0h2v2h-2zm-5 3h4v1h-1v1h-2v-1h-1z"/>
+<path fill="#fff6e7" d="M19 13h1v1h-1zm6 0h1v1h-1zm-4 3h2v1h-2z"/>
+<path fill="#ffd378" d="M7 5h1v4H7zM5 6h5v1H5zm28 22h1v5h-1zm-2 2h5v1h-5z"/>
+</svg>
