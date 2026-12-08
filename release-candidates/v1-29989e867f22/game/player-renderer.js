@@ -52,14 +52,13 @@ export async function loadPlayer(spec) {
       const {fingers, palette, foreground} = grip;
       ctx.save();
       ctx.translate(feet.x, feet.y - pose.lift * scale);
-      const ratio=spec.cellSize/spec.drawSize;
-      ctx.scale(facing * scale, scale);
+      ctx.scale(facing * scale * spec.drawSize / spec.cellSize, scale * spec.drawSize / spec.cellSize);
       ctx.translate(-spec.pivot[0], -spec.pivot[1]);
       // These few skin-tone pixels sit on the near edges of the ball, not behind it.
       if (foreground) {
         const sx=pose.cell % spec.columns * spec.cellSize;
         const sy=Math.floor(pose.cell / spec.columns) * spec.cellSize;
-        for (const [x,y,w,h] of foreground) ctx.drawImage(image,sx+x*ratio,sy+y*ratio,w*ratio,h*ratio,x,y,w,h);
+        for (const [x,y,w,h] of foreground) ctx.drawImage(image,sx+x,sy+y,w,h,x,y,w,h);
       }
       for (const [x,y,width,color] of fingers ?? []) {
         ctx.fillStyle=palette[color];
@@ -88,8 +87,7 @@ export async function loadPlayer(spec) {
       const palm=(pose.readyGrip ?? pose.holdGrip)?.palm;
       if (!sheet && palm) {
         // Reposition the existing far palm only in the poses with an authored grip.
-        // Authored palm crops are in draw coordinates, not source atlas pixels.
-        const [x,y,w,h,dx]=palm.map(value=>value*size/spec.drawSize);
+        const [x,y,w,h,dx]=palm;
         const k=spec.drawSize / size;
         const patch=(u,v,width,height,toX=u)=>{
           ctx.drawImage(atlas,sx+u,sy+v,width,height,-spec.pivot[0]+toX*k,-spec.pivot[1]+v*k,width*k,height*k);

@@ -49,7 +49,7 @@ export async function loadArcadeRosterPlayer(id,savedTone){
   const lara=id==='lara';
   const [spec,atlasImage,gripImage]=await Promise.all([
     fetch(arcadePortrait(lara?'lara-cheer-meta.json':'saemi.json')).then(r=>{if(!r.ok)throw Error('Player metadata');return r.json()}),
-    image(lara?'lara-cheer-fitting-face-v8.webp':'saemi-atlas.webp'),
+    image(lara?'lara-cheer-face-lock-v7.webp':'saemi-atlas.webp'),
     lara?null:image('saemi-grip.webp')
   ]);
   const size=4*spec.cellSize;
