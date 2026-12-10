@@ -180,7 +180,7 @@
       #stageName,#creatorName {font-size:19px}
     }
   </style>
-  <link rel="stylesheet" href="./game/arcade-home.css?v=shared-close-v1">
+  <link rel="stylesheet" href="./game/arcade-home.css?v=app-version-v1">
   <link rel="stylesheet" href="./game/arcade-roster.css?v=shared-close-v1">
   <link rel="stylesheet" href="./game/arcade-play.css">
 </head>
@@ -223,7 +223,7 @@
             <button id="simpleSettingsClose" class="arcade-modal-close" type="button" aria-label="설정 닫기"><span aria-hidden="true">×</span></button>
             <div class="arcade-settings-panel">
               <h2 id="arcadeSettingsTitle">설정</h2>
-              <p>플레이어 · 게스트</p>
+              <p id="arcadeSettingsAccount">플레이어 · 게스트</p>
               <button id="simpleSound" type="button" aria-pressed="true">소리 켜짐</button>
               <button id="simpleVibration" type="button" aria-pressed="true">진동 켜짐</button>
               <button id="arcadeRosterOpen" type="button" hidden>선수 도감</button>
@@ -236,20 +236,8 @@
                   <summary>영입한 선수의 파츠 카드</summary>
                   <div id="stageFragmentGrid"></div>
                 </details>
-                <section id="arcadeCostumePanel" aria-labelledby="arcadeCostumeHeading" hidden>
-                  <div class="costume-top">
-                    <span>코스튬</span>
-                  </div>
-                  <h2 id="arcadeCostumeHeading"></h2>
-                  <figure class="costume-hero">
-                    <img id="arcadeCostumePreview" alt="">
-                    <figcaption id="arcadeCostumeName" aria-live="polite"></figcaption>
-                  </figure>
-                  <div id="arcadeCostumeOptions" role="group" aria-label="코스튬 선택"></div>
-                  <button id="arcadeCostumeEquip" type="button">장착</button>
-                  <p id="arcadeCostumeStatus" role="status" hidden></p>
-                </section>
               </section>
+              <p id="arcadeAppVersion" class="arcade-app-version">만든이 luke · 버전 1.0.0</p>
             </div>
           </div>
         </div>
@@ -357,6 +345,6 @@
       <div id="exitDialogActions"><button id="exitContinue" type="button" class="primary" autofocus>계속하기</button><button id="exitConfirm" type="button">나가기</button></div>
     </dialog>
   </main>
-  <script type="module" src="./game/main.js?v=roster-names-v1"></script>
+  <script type="module" src="./game/main.js?v=release-zodiac-final"></script>
 </body>
 </html>

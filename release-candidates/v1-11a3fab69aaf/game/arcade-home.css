@@ -107,3 +107,5 @@ html:has(meta[name="two-bounce-build"][content="player"]) #simpleHome .arcade-ti
 @media (orientation:portrait) and (max-height:650px) and (min-aspect-ratio:1/2) {
   .arcade-art {object-position:50% 70%}
 }
+
+.arcade-settings-panel .arcade-app-version {grid-column:1/-1;text-align:center;margin:3px 0 0;color:#d7cadd;font-size:.8125rem;line-height:1.35}

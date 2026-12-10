@@ -8,8 +8,8 @@
     "sha256": "19ed3493fceabf7e6cfbd3f5edadcf2e057c7cc77438500dc99817533f7adb32"
   },
   "game/arcade-home.css": {
-    "bytes": 9069,
-    "sha256": "9eac4d1ef60b4a7764091fbdac7f14daf5c96d46bee492dd54eecbf7f300a246"
+    "bytes": 9215,
+    "sha256": "da1fadda6a489957e284f6211ba8656085d97524113b41ea12213a8e3c5fe3ba"
   },
   "game/arcade-lives.js": {
     "bytes": 481,
@@ -18,58 +18,6 @@
   "game/arcade-play.css": {
     "bytes": 11476,
     "sha256": "f3dd8eef12fe020491a0bc911f0cce9ac7286b23e4dfbe135add92d470bc99b1"
-  },
-  "game/arcade-players/lara-cheer-card-v3.png": {
-    "bytes": 8918,
-    "sha256": "32c25aa63391b2748d56458b8e63ec36e73cc02df67cc1d7cc3cdec609a533dd"
-  },
-  "game/arcade-players/lara-cheer-face-lock-v7.webp": {
-    "bytes": 97226,
-    "sha256": "9366908352a3233a13c331087c0b64e0df73308188b7fad997b26e759d4678ad"
-  },
-  "game/arcade-players/lara-cheer-meta.json": {
-    "bytes": 2810,
-    "sha256": "ceb038679dff5c08f21d42225cb559e9d58dde7f2aed79e47d66c2e244daec00"
-  },
-  "game/arcade-players/lara-fitting-atlas.png": {
-    "bytes": 383413,
-    "sha256": "292b78954cb1f8c41172b960b867adcd29c47745da86bc5a82c3f8632fd8eadd"
-  },
-  "game/arcade-players/lara-fitting-card.png": {
-    "bytes": 23366,
-    "sha256": "14bd00a5fd5b4e4ff3d1ffcdb1b8e0361c5479e5cf6e2228b731af0c6218ea98"
-  },
-  "game/arcade-players/lara-fitting-grip.png": {
-    "bytes": 10477,
-    "sha256": "a9c80a69a78738129d77c686103cb39ca2820f5e7fb8f3a44bcce68a8f6510fb"
-  },
-  "game/arcade-players/lara-fitting.json": {
-    "bytes": 3090,
-    "sha256": "fdb3e8e6a94dfeb7e36113cce2c51f74874b39f6f806f4e7e9a351d2dc6d42cf"
-  },
-  "game/arcade-players/lara-recruit-icon.svg": {
-    "bytes": 2075,
-    "sha256": "9771eb0b6eaa63b5e6db85f1ebdbaf285b619a0b14fe4f598e81d21986ba8b4c"
-  },
-  "game/arcade-players/saemi-atlas.webp": {
-    "bytes": 66046,
-    "sha256": "249e96fb9c17b280a9cd609c014f1b22526d2dff0df30c23e8c4c0774ede7999"
-  },
-  "game/arcade-players/saemi-card.png": {
-    "bytes": 6632,
-    "sha256": "d18bfdffe26ce4047a4f8d69854707e8cb33290c3887f70349581e565cecc639"
-  },
-  "game/arcade-players/saemi-grip.webp": {
-    "bytes": 840,
-    "sha256": "0633fff22e0c14858a4e502402a2874d64e161ef2bc25281b1830ec7fe1253dd"
-  },
-  "game/arcade-players/saemi.json": {
-    "bytes": 2014,
-    "sha256": "f103348026a6669598954f01e9be995f697b257a418110f2b700b610b0f2c35f"
-  },
-  "game/arcade-players/snake-card.webp": {
-    "bytes": 17102,
-    "sha256": "261659ba6cde6b23d674544a1e2aea3bd8652a16f1822e5d0ecd0c9fceb27207"
   },
   "game/arcade-records.js": {
     "bytes": 659,
@@ -80,8 +28,8 @@
     "sha256": "9bb0c0a8fc1b4c6c248dd89c75d7c14e4f18cb5090f5fd7485ce937526a4754f"
   },
   "game/arcade-roster.js": {
-    "bytes": 6157,
-    "sha256": "42eabe484ef6d8200bb7c81f0780ff148518acaa13a87d959b183382fb25f9dc"
+    "bytes": 3395,
+    "sha256": "082f7c4062c6e04c28404e1458a6cef50ac41567cd7a312841cc9ee4067d0763"
   },
   "game/art/arcade-court.webp": {
     "bytes": 293478,
@@ -166,42 +114,6 @@
   "game/face.js": {
     "bytes": 4829,
     "sha256": "5cbf83e2ce6c7ac1da52f96543ff2bbcf285158adb9f4f6038d9f7f665b581b3"
-  },
-  "game/forms/female-normal/court-grip.png": {
-    "bytes": 808,
-    "sha256": "3c34d5357f40aea427876d699cd639fffd645cb58734250f22ed56393066736e"
-  },
-  "game/forms/female-normal/court-poses.webp": {
-    "bytes": 109378,
-    "sha256": "659010b691d09238b4238bd22556f95d717d691f2803a178444e23a131aa6125"
-  },
-  "game/forms/female-normal/face-parts.json": {
-    "bytes": 46579,
-    "sha256": "87252d00315ba88d42b9f29cd9f1483ad1d61ac4bbbc20c56437a2b6056035a5"
-  },
-  "game/forms/female-normal/form.json": {
-    "bytes": 6896,
-    "sha256": "b95f1f1b13b8462b2f4fd8309c85d1fdac233c084eafd6ea021250b6474daa40"
-  },
-  "game/forms/female-normal/rig.json": {
-    "bytes": 1008,
-    "sha256": "4fb8c7fccc53cf42fa2834d140a26b9304d3bb24e2528eb40428dd7e079cd145"
-  },
-  "game/forms/female-normal/shot-rig.json": {
-    "bytes": 4784,
-    "sha256": "b10c2914de0ce7eae9fbee08b07d5abe1d6d1d2617e62adf678fd9d29360ab2b"
-  },
-  "game/forms/female-normal/sportswear/dolphin.webp": {
-    "bytes": 11744,
-    "sha256": "283963eddc75787f9b720e6856ff3d65958d43e72e59ef19cb9296adffaa058d"
-  },
-  "game/forms/female-normal/sportswear/skin.png": {
-    "bytes": 10698,
-    "sha256": "1ab868a650c292174b166283998d1f5d338e60d76936a88d58a4c9648db0066f"
-  },
-  "game/forms/female-normal/sportswear/tank.webp": {
-    "bytes": 14766,
-    "sha256": "f3c0e355d4916b54763764dcc91ddc725d7268eb2fa83024060f7ea5a5911b6f"
   },
   "game/forms/zodiac/bowen/court-grip.png": {
     "bytes": 1987,
@@ -455,13 +367,9 @@
     "bytes": 5182,
     "sha256": "840430e6233f506062281a6b28d934bfafb3c423e361486cf6693eb84c2ba6e6"
   },
-  "game/lily-presentation.js": {
-    "bytes": 918,
-    "sha256": "510fa3e37806cfd382c7ab61deeb7f58f655ff5efc16e31c891447ed97d13312"
-  },
   "game/main.js": {
-    "bytes": 71618,
-    "sha256": "59b4d68d978d9fc9b9d1682197936b0f4b4cf3c955c65ed297cacac8b070e7e7"
+    "bytes": 68190,
+    "sha256": "97ffeb2586ac1d0138f6024eb9fdd97b7fe7c4ec1ead09afe1a6ecac25051b3c"
   },
   "game/mannequin.js": {
     "bytes": 2076,
@@ -482,10 +390,6 @@
   "game/player-renderer.js": {
     "bytes": 4787,
     "sha256": "da93c0fa6b2a69d7f58527720c963850b9009fdab62eaac781b6351254191dcf"
-  },
-  "game/players/saemi/player.json": {
-    "bytes": 687,
-    "sha256": "99a88c12429045e56afa226461f642bf97c30f3d4ec3e0c4c1206084494e3772"
   },
   "game/players.js": {
     "bytes": 12118,
@@ -530,14 +434,6 @@
   "game/skin.js": {
     "bytes": 2152,
     "sha256": "ce41342cbb149955ea1f8416ab765bf551cadb129ae106b5f1cf1b04ccfdf720"
-  },
-  "game/stage-dragon.js": {
-    "bytes": 2445,
-    "sha256": "a0ec8ed0eace6e19483e379caf77751802e1c189cd023fd85fc2cc0fc3e1e24b"
-  },
-  "game/stage-snake.js": {
-    "bytes": 1887,
-    "sha256": "aaf9aa70b5dd6ecf6089107cef2250e91f463456699298fba7c00a1ac4bf8a33"
   },
   "game/stage-zodiac-manifest.js": {
     "bytes": 736,
@@ -588,8 +484,8 @@
     "sha256": "9b84465e27feb81be86fc94a35f733613b444a676e7d311ca7547100eb066a63"
   },
   "index.html": {
-    "bytes": 27919,
-    "sha256": "a183aa7327492e8a24ad4813bc0d83c5e98db0451ff094e68b85822c291f29b6"
+    "bytes": 27288,
+    "sha256": "9b6f0619d2eeb488d2de3cfe9239bfdafc8413b1c61ee9be79f2f3df57627ac1"
   },
   "minigame.html": {
     "bytes": 2499,

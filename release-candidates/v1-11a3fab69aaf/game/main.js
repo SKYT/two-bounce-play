@@ -11,8 +11,7 @@ import {createRewardedAd} from './rewarded-ad.js';
 import {createPerfMonitor, formatPerf} from './perf-monitor.js';
 import {compositionCacheStats} from './compose.js';
 import {asset} from './version.js';
-import {zodiacChoices,canChooseZodiac,chooseZodiacStarter,orderedArcadeRoster,stageRecruitPlayers,recruitIcon,arcadeOwns,arcadeCanSelect,selectableArcadePlayers,arcadeChoice,offerPlayerPiece,buyCompletedRecruit,canBuyCompletedRecruit,PLAYER_RECRUIT_COST,newRecruitRun,PIECES_TO_RECRUIT,grantSignupCoins,SIGNUP_COINS,loadArcadeRosterPlayer,rosterPortrait} from './arcade-roster.js?v=roster-names-v1';
-import {dragonPreview} from './stage-dragon.js?v=stage-motion-20-1';
+import {zodiacChoices,canChooseZodiac,chooseZodiacStarter,orderedArcadeRoster,stageRecruitPlayers,recruitIcon,arcadeOwns,arcadeCanSelect,selectableArcadePlayers,arcadeChoice,offerPlayerPiece,buyCompletedRecruit,canBuyCompletedRecruit,PLAYER_RECRUIT_COST,newRecruitRun,PIECES_TO_RECRUIT,grantSignupCoins,SIGNUP_COINS,loadArcadeRosterPlayer,rosterPortrait} from './arcade-roster.js?v=release-zodiac-only';
 import {storyProgress, resumeStory, checkpoint} from './story.js';
 import {scene as baseScene, rules} from './defaults.js';
 import {loadRoster, loadPortraits, addMannequinTrials} from './players.js';
@@ -100,85 +99,19 @@ function disarmPreviewBack() {
 }
 const rosterPanel=el('arcadeRosterPanel'), rosterOpen=el('arcadeRosterOpen');
 const rosterGrid=el('arcadeRosterGrid'), rosterNote=el('arcadeRosterNote');
-const costumePanel=el('arcadeCostumePanel'),costumeEquip=el('arcadeCostumeEquip');
-const rosterIds=['arcadeRosterHeading','arcadeRosterBalance','arcadeRosterGrid','arcadeRosterNote'];
-let costumePlayer=null,costumePreviewId=null,costumeBusy=false;
-function showArcadeCostumes(player=null,focus=true){
-  costumePlayer=player;
-  costumePanel.hidden=!player;
-  for(const id of rosterIds)el(id).hidden=!!player;
-  if(!player){
-    setSettingsPage('arcadeRosterHeading','선수 도감 닫기');
-    if(!rosterPanel.hidden)renderArcadeRoster();
-    if(focus)rosterGrid.querySelector('button[aria-pressed="true"]')?.focus();
-    return;
-  }
-  costumePreviewId=player.costumes.find(c=>c.id===stored.costume(player.id))?.id??player.costumes[0].id;
-  setSettingsPage('arcadeCostumeHeading','코스튬 닫기');
-  el('arcadeCostumeHeading').textContent=player.name;
-  el('arcadeCostumeStatus').hidden=true;
-  const options=el('arcadeCostumeOptions');options.replaceChildren();
-  for(const outfit of player.costumes){
-    const option=document.createElement('button'),img=document.createElement('img'),label=document.createElement('span');
-    option.type='button';option.dataset.costume=outfit.id;
-    img.src=dragonPreview(outfit);img.alt='';label.textContent=outfit.name;
-    option.append(img,label);options.append(option);
-    option.onclick=()=>{if(!costumeBusy){costumePreviewId=outfit.id;el('arcadeCostumeStatus').hidden=true;renderArcadeCostumes();}};
-  }
-  renderArcadeCostumes();
-  if(focus) options.querySelector('[aria-pressed="true"]')?.focus();
-}
-function renderArcadeCostumes(){
-  const draft=costumePlayer?.costumes.find(c=>c.id===costumePreviewId);
-  if(!draft)return;
-  const equippedId=stored.costume(costumePlayer.id)??costumePlayer.costumes[0].id;
-  const equipped=arcadeChoice(wallet,stored.arcadePlayer())===costumePlayer.id&&equippedId===draft.id;
-  const img=el('arcadeCostumePreview');
-  img.src=dragonPreview(draft);
-  el('arcadeCostumeName').textContent=draft.name;
-  for(const option of el('arcadeCostumeOptions').children){
-    option.setAttribute('aria-pressed',String(option.dataset.costume===draft.id));
-    option.disabled=costumeBusy;
-  }
-  costumeEquip.textContent=costumeBusy?'장착 중…':equipped?'장착됨':'장착';
-  costumeEquip.disabled=equipped||costumeBusy;
-  settingsClose.disabled=costumeBusy;
-}
-costumeEquip.onclick=async()=>{
-  if(!costumePlayer||costumeBusy||arcadeLoading)return;
-  const {id}=costumePlayer,choice=costumePreviewId;
-  const oldPlayer=arcadeChoice(wallet,stored.arcadePlayer()),oldCostume=stored.costume(id)??costumePlayer.costumes[0].id;
-  costumeBusy=true;renderArcadeCostumes();
-  let message;
-  try {
-    if(!await bootArcadePlayer(id,choice)){
-      await bootArcadePlayer(oldPlayer);
-      message='의상을 불러오지 못했어요. 기존 선택을 유지했어요.';
-    }else if(stored.setCostume(id,choice)&&stored.setArcadePlayer(id)&&await flush()){
-      message='장착 완료 · 다음 경기부터 적용돼요.';
-    }else{
-      stored.setCostume(id,oldCostume);stored.setArcadePlayer(oldPlayer);await flush();
-      await bootArcadePlayer(oldPlayer);
-      message='선택을 저장하지 못했어요. 다시 시도해 주세요.';
-    }
-  } finally {costumeBusy=false;}
-  if(costumePlayer?.id!==id)return;
-  const status=el('arcadeCostumeStatus');
-  status.textContent=message;status.hidden=false;renderArcadeCostumes();
-};
-const settingsIds=['arcadeSettingsTitle','simpleSound','simpleVibration'];
+const settingsIds=['arcadeSettingsTitle','simpleSound','simpleVibration','arcadeAppVersion'];
 rosterOpen.hidden=!playerBuild;
 function showArcadeRoster(open,focus=true){
   rosterPanel.hidden=!open;
   rosterOpen.hidden=open||!playerBuild;
   for(const id of settingsIds) el(id).hidden=open;
-  showArcadeCostumes(null,false);
+  if(open)renderArcadeRoster();
   setSettingsPage(open?'arcadeRosterHeading':'arcadeSettingsTitle',open?'선수 도감 닫기':'설정 닫기');
   if(open)rosterGrid.scrollTop=0;
   if(focus)(open?settingsClose:rosterOpen).focus();
 }
 function renderArcadeRoster(){
-  if(!playerBuild||rosterPanel.hidden||costumePlayer)return;
+  if(!playerBuild||rosterPanel.hidden)return;
   el('arcadeRosterBalance').textContent=wallet?'보유 코인 '+balance(wallet):'보유 코인 확인 중';
   rosterGrid.replaceChildren();
   for(const p of orderedArcadeRoster(wallet)){
@@ -197,7 +130,6 @@ function renderArcadeRoster(){
     rosterGrid.append(card);
     card.onclick=async()=>{
       if(!arcadeCanSelect(wallet,p.id)||arcadeLoading)return;
-      if(p.costumes?.length>1){showArcadeCostumes(p);return;}
       const ok=await bootArcadePlayer(p.id);
       if(ok&&stored.setArcadePlayer(p.id)){
         const saved=await flush();
@@ -243,10 +175,7 @@ function showSimpleSettings(open) {
 simpleSettingsButton.onclick=()=>{armPreviewBack();showSimpleSettings(true);};
 function closeSettingsLayer(fromHistory=false){
   if(simpleSettings.hidden)return;
-  if(!costumePanel.hidden){
-    if(fromHistory)armPreviewBack();
-    if(!costumeBusy)showArcadeCostumes();
-  }else if(!rosterPanel.hidden){
+  if(!rosterPanel.hidden){
     if(fromHistory)armPreviewBack();
     showArcadeRoster(false);
   }else{
@@ -1216,12 +1145,19 @@ soundButton.onclick = () => {
 };
 for (const id of ['leaderboard', 'overLeaderboard']) el(id).onclick = () => openLeaderboard();
 
+// Home and Settings use the same identity status; credits are independent of the account.
+function showArcadeAccount(label){
+  if(!playerBuild)return;
+  el('arcadeHomeAccount').textContent=label;
+  el('arcadeSettingsAccount').textContent='플레이어 · '+label;
+}
 // Toss: Safe Area, then the save (native storage, per game-login user) before anything reads it.
 async function startPlatform() {
   watchSafeArea();
+  if(inToss())showArcadeAccount('계정 확인 중…');
   const store = nativeStore();
   const hash = store ? await userKey() : null;
-  if(playerBuild)el('arcadeHomeAccount').textContent=hash?'토스 계정 · 로그인됨':'게스트';
+  showArcadeAccount(hash?'토스 계정 · 로그인됨':'게스트');
   const healthy = !store || await loadStorage(store, hash);
   adAccountReady = !!store && !!hash && healthy;
   platformReady = true;
@@ -1360,17 +1296,17 @@ async function bootDeveloper() {
     costumeName:el('costumeName'), query, onLoading: loadingPlayer, onChoose:(player, retryChoice, outfit) => { tools(player?.id, outfit); return selectPlayer(player, retryChoice); }});
 }
 
-async function bootArcadePlayer(requested=null,costume=null) {
+async function bootArcadePlayer(requested=null) {
   if(arcadeLoading)return false;
   arcadeLoading=true;
-  const retryArcade = () => bootArcadePlayer(requested,costume);
+  const retryArcade = () => bootArcadePlayer(requested);
   loadingPlayer();
   try {
     await platform;
     if(requested&&!arcadeCanSelect(wallet,requested))return false;
     const id=arcadeChoice(wallet,requested??stored.arcadePlayer());
     if(!id)return false;
-    const player=await loadArcadeRosterPlayer(id,stored.courtTone('saemi'),costume??stored.costume(id));
+    const player=await loadArcadeRosterPlayer(id);
     return await selectPlayer(player,retryArcade);
   } catch {
     playerFailed(retryArcade);
