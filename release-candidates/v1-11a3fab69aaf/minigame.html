@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#173855">
+<title>슛 레이스 · 투바운드</title>
+<link rel="stylesheet" href="./game/three-point.css?v=release-audio-v1">
+<script type="module" src="./game/three-point-ui.js?v=release-audio-v1"></script>
+</head>
+<body>
+<main id="game" aria-labelledby="raceTitle">
+  <header class="top">
+    <a href="./" class="control" id="miniHome">홈</a>
+    <h1 id="raceTitle">슛 레이스</h1>
+    <span class="tag">미니게임</span>
+  </header>
+  <section id="setup" class="board">
+    <div class="intro">
+      <span class="eyebrow" id="stepNumber">1 / 3</span>
+      <h2 id="stepTitle" tabindex="-1">누가 먼저 10골을 넣을까?</h2>
+      <p id="stepHint">출전 인원을 2~12명 중 골라.</p>
+    </div>
+    <div id="choices" class="choices" role="group" aria-labelledby="stepTitle"></div>
+    <footer class="controls">
+      <button id="stepBack" class="control" hidden>이전</button>
+      <button id="next" class="control primary">선수 고르기</button>
+    </footer>
+    <p id="loadStatus" role="status" hidden></p>
+  </section>
+  <section id="arena" aria-label="슛 레이스 경기" hidden>
+    <canvas id="raceCourt" aria-label="선수들이 반코트의 여러 자리에서 슛하는 코트" role="img"></canvas>
+    <aside class="hud" aria-label="실시간 리더보드">
+      <div class="hud-top"><h2>10골 먼저!</h2><time id="elapsed">0.0초</time></div>
+      <ol id="standings" aria-label="득점 순위"></ol>
+    </aside>
+    <p id="raceCaption" class="arena-caption"></p>
+    <p id="countdown" class="countdown" aria-hidden="true" hidden></p>
+    <dialog id="result" aria-labelledby="resultTitle">
+      <p class="eyebrow" id="resultEyebrow">경기 종료</p>
+      <button type="button" id="winnerShowcase" hidden aria-label="우승 연출 닫고 순위 보기">
+        <img id="winnerPortrait" alt="" decoding="async">
+        <strong aria-hidden="true">1등!</strong>
+      </button>
+      <h2 id="resultTitle"></h2>
+      <p id="resultDetail"></p>
+      <div class="controls">
+        <button class="control" id="viewRanks">순위 보기</button>
+        <button class="control primary" id="playAgain">다시 하기</button>
+      </div>
+    </dialog>
+    <button class="control primary replay" id="replay" hidden>다시 하기</button>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,109 @@
+/* Keep the painting independent of UI and preserve its native aspect ratio. */
+body[data-simple-start] main:has(#lobby:not([hidden])) > header {display:none}
+body[data-simple-start] #lobby {padding:0}
+#simpleHome {
+  --arc-top:max(12px,var(--safe-top,env(safe-area-inset-top,0px)));
+  --arc-right:max(12px,var(--safe-right,env(safe-area-inset-right,0px)));
+  --arc-bottom:max(14px,var(--safe-bottom,env(safe-area-inset-bottom,0px)));
+  --arc-left:max(12px,var(--safe-left,env(safe-area-inset-left,0px)));
+  position:fixed;inset:0;isolation:isolate;overflow:hidden;display:grid;
+  grid-template-rows:minmax(min-content,1fr) auto auto;gap:clamp(5px,1dvh,11px);
+  padding:var(--arc-top) var(--arc-right) var(--arc-bottom) var(--arc-left);
+  color:#fff0c6;background:linear-gradient(#2265b8 0 46%,#6b3b30 75%,#4a2c30);
+}
+.arcade-art {position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:50% 37%;image-rendering:pixelated;z-index:-2}
+#simpleHome::after {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(transparent 54%,#24141f24 78%,#24141f8c)}
+.arcade-title {grid-row:1;align-self:start;justify-self:center;width:min(100%,500px);text-align:center;display:grid;gap:3px;text-shadow:2px 3px #1d1c34,-1px -1px #1d1c34}
+.arcade-title h1 {margin:0;font-size:clamp(28px,min(10vw,7dvh),72px);letter-spacing:-.07em;font-weight:1000;font-style:oblique 12deg;line-height:1.03}
+.arcade-title small {font:900 clamp(10px,2.8vw,18px)/1.25 ui-monospace,monospace;letter-spacing:.16em}
+.arcade-account {justify-self:end;padding:3px 8px;background:#14294de6;box-shadow:0 0 0 1px #ffe4ae;font-size:12px;border-radius:3px}
+.arcade-score,.arcade-actions {width:min(100%,460px);justify-self:center}
+.arcade-score {grid-row:3;align-self:end;padding:clamp(6px,1.45dvh,14px);background:#241929e8;border:2px solid #eccdaa88;box-shadow:0 3px 0 #24192999;border-radius:6px;font-size:clamp(11px,2.9vw,15px)}
+.arcade-score h2 {display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin:0;font-size:inherit}
+.arcade-score output {font:900 clamp(21px,5.8vw,42px)/1 ui-monospace,monospace;color:#ffefb6}
+.arcade-score p {margin:5px 0 3px;color:#ffe2aa;font-weight:800}
+#arcadeHistory {display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px;list-style:none;margin:0;padding:0}
+#arcadeHistory li {display:flex;justify-content:space-between;gap:4px;border-top:1px solid #f5d7aa3b;font-weight:800;line-height:1.24;font-variant-numeric:tabular-nums}
+#arcadeHistory li span:last-child {color:#ffebc3;font-family:ui-monospace,monospace}
+.arcade-actions {grid-row:2;align-self:center;width:min(70%,280px);display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(5px,1.05dvh,10px)}
+#simpleHome .arcade-actions :is(button,a) {min-height:clamp(44px,6dvh,64px);font-size:clamp(16px,4.3vw,23px)}
+#simpleMinigameButton {display:grid;place-items:center;text-decoration:none;background:#653b76;color:#fff1c4}
+#simpleHome :is(button,#simpleMinigameButton) {min-width:0;min-height:44px;padding:6px 5px;border:2px solid #ffe9ab;box-shadow:0 3px #20172a,inset 0 -4px #21172b44;border-radius:6px;font-weight:950}
+#simpleHome :is(button,#simpleMinigameButton):focus-visible {outline:3px solid #baffdc;outline-offset:2px}
+#simpleStart {background:#ffb42f;color:#2c1730;font-size:clamp(16px,4.3vw,23px)}
+#simpleStart:disabled {opacity:.72}
+#simpleSettingsButton {background:#203f80;color:#fff1c4;font-size:clamp(16px,4.3vw,23px)}
+#simpleSettings {--settings-top:max(var(--arc-top),clamp(12px,14dvh,100px));position:absolute;inset:0;display:grid;place-items:start center;padding:var(--settings-top) var(--arc-right) var(--arc-bottom) var(--arc-left);background:#161222ab}
+.arcade-settings-shell {position:relative;width:min(100%,360px);min-width:0}
+#simpleHome .arcade-modal-close {position:absolute;z-index:2;right:10px;top:10px;width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:50%;font:850 28px/1 system-ui,sans-serif;background:#29334d;color:#fff0bc}
+#simpleHome .arcade-modal-close:disabled {opacity:.55}
+#simpleSettings .arcade-settings-panel {width:100%;padding-top:17px;max-height:calc(100dvh - var(--settings-top) - var(--arc-bottom));overflow-y:auto}
+#simpleSettings :is(#arcadeSettingsTitle,#arcadeRosterHeading,.costume-top) {min-height:36px;padding-right:52px}
+@media(max-height:500px){#simpleSettings {--settings-top:var(--arc-top)}}
+.arcade-settings-panel {display:grid;gap:8px;width:min(100%,360px);padding:14px;background:#251b30;border:2px solid #e8c779;border-radius:6px}
+.arcade-settings-panel h2,.arcade-settings-panel p {margin:0}
+.arcade-settings-panel button[aria-pressed="false"] {background:#c6bac2}
+@media (max-aspect-ratio: 6/13) {
+  .arcade-art {object-fit:contain;object-position:50% 32%}
+}
+@media (orientation:landscape), (min-aspect-ratio: 3/4) {
+  .arcade-art {object-position:50% 43%}
+  .arcade-actions {width:min(58%,225px)}
+  .arcade-score {width:min(100%,660px)}
+  #arcadeHistory {grid-template-rows:repeat(2,auto);grid-auto-flow:row;grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media (max-height:460px) {
+  #simpleHome {gap:4px}
+  #simpleHome .arcade-title {gap:1px}
+  #simpleHome .arcade-title h1 {font-size:clamp(24px,6.4dvh,36px)}
+  .arcade-score {padding:5px;font-size:11px}
+  .arcade-score p {margin:1px 0 2px}
+  .arcade-score output {font-size:20px}
+}
+@media (max-height:310px) {
+  .arcade-settings-panel {grid-template-columns:1fr 1fr}
+  .arcade-settings-panel h2,.arcade-settings-panel p {grid-column:1/-1}
+}
+
+/* The home and court share the same unboxed wallet display. */
+.arcade-coin-hud:not([hidden]) {
+  display:inline-flex;align-items:center;gap:4px;white-space:nowrap;
+  color:#fff4d2;font:900 clamp(17px,4.4vw,22px)/1 ui-monospace,monospace;
+  font-variant-numeric:tabular-nums;letter-spacing:.02em;text-shadow:1px 2px #182b55,0 1px #182b55;
+}
+.arcade-coin-hud::before {
+  content:"";display:block;flex:none;width:22px;height:22px;
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2010%2010%22%20shape-rendering%3D%22crispEdges%22%3E%3Cpath%20fill%3D%22%23753610%22%20d%3D%22M3%200h1v1h-1zM4%200h1v1h-1zM5%200h1v1h-1zM6%200h1v1h-1zM2%201h1v1h-1zM7%201h1v1h-1zM1%202h1v1h-1zM8%202h1v1h-1zM1%203h1v1h-1zM8%203h1v1h-1zM1%204h1v1h-1zM8%204h1v1h-1zM1%205h1v1h-1zM8%205h1v1h-1zM1%206h1v1h-1zM8%206h1v1h-1zM1%207h1v1h-1zM8%207h1v1h-1zM2%208h1v1h-1zM7%208h1v1h-1zM3%209h1v1h-1zM4%209h1v1h-1zM5%209h1v1h-1zM6%209h1v1h-1z%22%2F%3E%3Cpath%20fill%3D%22%23fff3a1%22%20d%3D%22M3%201h1v1h-1zM4%201h1v1h-1zM5%201h1v1h-1zM2%202h1v1h-1zM3%202h1v1h-1zM2%203h1v1h-1z%22%2F%3E%3Cpath%20fill%3D%22%23e88e24%22%20d%3D%22M6%201h1v1h-1zM6%202h1v1h-1zM7%202h1v1h-1zM6%203h1v1h-1zM7%203h1v1h-1zM6%204h1v1h-1zM7%204h1v1h-1zM6%205h1v1h-1zM7%205h1v1h-1zM6%206h1v1h-1zM7%206h1v1h-1zM3%207h1v1h-1zM4%207h1v1h-1zM6%207h1v1h-1zM7%207h1v1h-1zM3%208h1v1h-1zM4%208h1v1h-1zM5%208h1v1h-1zM6%208h1v1h-1z%22%2F%3E%3Cpath%20fill%3D%22%23ffcb4d%22%20d%3D%22M4%202h1v1h-1zM5%202h1v1h-1zM3%203h1v1h-1zM5%203h1v1h-1zM2%204h1v1h-1zM3%204h1v1h-1zM5%204h1v1h-1zM2%205h1v1h-1zM3%205h1v1h-1zM5%205h1v1h-1zM2%206h1v1h-1zM3%206h1v1h-1zM5%206h1v1h-1zM2%207h1v1h-1zM5%207h1v1h-1z%22%2F%3E%3Cpath%20fill%3D%22%23fff9c6%22%20d%3D%22M4%203h1v1h-1zM4%204h1v1h-1zM4%205h1v1h-1zM4%206h1v1h-1z%22%2F%3E%3C%2Fsvg%3E");
+  filter:drop-shadow(0 2px #182b55);
+}
+#arcadeHomeHud {display:none}
+html:has(meta[name="two-bounce-build"][content="player"]) #arcadeHomeHud {
+  display:grid;justify-items:end;gap:4px;
+  position:absolute;top:calc(var(--arc-top) + 3px);right:calc(var(--arc-right) + 3px);
+  pointer-events:none;
+}
+#arcadeHomeAccount {
+  box-sizing:border-box;min-width:124px;min-height:23px;display:grid;place-items:center;
+  padding:2px 7px;background:#14294de6;border:1px solid #ffe4ae;border-radius:3px;
+  color:#fff4d2;font:850 12px/1.2 system-ui,sans-serif;white-space:nowrap;
+}
+html:has(meta[name="two-bounce-build"][content="player"]) #simpleHome .arcade-account {display:none}
+html:has(meta[name="two-bounce-build"][content="player"]) #simpleHome .arcade-title {padding-top:clamp(44px,9dvh,72px)}
+@media (orientation:landscape) {
+  html:has(meta[name="two-bounce-build"][content="player"]) #simpleHome .arcade-title {padding-top:6px}
+}
+
+@media (orientation:landscape) and (max-height:380px) {
+  #simpleHome .arcade-actions {gap:5px}
+  #simpleHome .arcade-actions :is(button,a) {height:44px;padding:3px 5px;font-size:16px;line-height:1}
+  #simpleHome .arcade-title small {font-size:10px}
+  .arcade-score {display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}
+  .arcade-score h2 {justify-content:start}
+  .arcade-score p {text-align:right}
+  #arcadeHistory {grid-column:1/-1}
+}
+
+/* On short portrait screens the bottom menu starts higher; keep the shooter above it. */
+@media (orientation:portrait) and (max-height:650px) and (min-aspect-ratio:1/2) {
+  .arcade-art {object-position:50% 70%}
+}
